@@ -17,7 +17,7 @@ android {
         applicationId = "com.example.doswriter"
         minSdk = 23
         targetSdk = 35
-        versionCode = if (project.hasProperty("thaiPreview")) 4 else 2
+        versionCode = if (project.hasProperty("thaiPreview")) 5 else 2
         versionName = "1.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -38,7 +38,7 @@ android {
         debug {
             if (project.hasProperty("thaiPreview")) {
                 applicationIdSuffix = ".thaipreview"
-                versionNameSuffix = "-th3"
+                versionNameSuffix = "-th4"
             }
             signingConfig = signingConfigs.getByName("debug")
         }

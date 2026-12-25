@@ -161,11 +161,18 @@ class KeyboardView @JvmOverloads constructor(
                         canvas.drawRoundRect(rect, 8f, 8f, keyStrokePaint)
                     }
                     
-                    val label = if (shiftActive && key.type == "CHAR" && key.value?.length == 1) key.label.uppercase() else if (key.label == "SHARE") com.example.doswriter.UiText.t(key.label) else key.label
+                    val label = if (l.layout_name == "Kedmanee" && key.shift_val != null) {
+                        key.thaiLabel(shiftActive)
+                    } else if (shiftActive && key.type == "CHAR" && key.value?.length == 1) key.label.uppercase() else if (key.label == "SHARE") com.example.doswriter.UiText.t(key.label) else key.label
                     
                     // Apply custom scaling for this specific key
                     val currentKeyTextSize = key.font_scale?.let { baseTextSize * it } ?: baseTextSize
                     textPaint.textSize = currentKeyTextSize
+                    if (key.cmd == "KBD_LANGUAGE" || l.layout_name == "Kedmanee") {
+                        val available = rect.width() * 0.90f
+                        val measured = textPaint.measureText(label)
+                        if (measured > available && available > 0) textPaint.textSize *= available / measured
+                    }
                     
                     // For highlighted modifiers, ensure text is readable by contrasting with the highlight color
                     val originalTextColor = textPaint.color

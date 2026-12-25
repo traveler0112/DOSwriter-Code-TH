@@ -11,6 +11,7 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
 import com.example.doswriter.MainActivity
 import com.example.doswriter.logic.Command
+import com.example.doswriter.editor.kedmanee
 import com.example.doswriter.editor.KeyDef
 import com.example.doswriter.editor.LayoutDef
 import com.google.gson.Gson
@@ -272,7 +273,10 @@ internal fun MainActivity.loadKeyboardLayout(filename: String) {
         Log.d("KeyboardView", "Layout loaded: ${layoutDef.layout_name}, Rows: ${layoutDef.rows.size}")
 
         // Filter Numeric Row if disabled (Only on Layer 1 Alpha)
-        if (filename == "en_alpha.json" && !bufferManager.getCurrentBuffer().showNumericRow) {
+        if (filename == "en_alpha.json" && getSharedPreferences("settings", Context.MODE_PRIVATE)
+                .getBoolean("keyboard_thai", false)) {
+            layoutDef = layoutDef.kedmanee()
+        } else if (filename == "en_alpha.json" && !bufferManager.getCurrentBuffer().showNumericRow) {
             val filteredRows = layoutDef.rows.drop(1)
             layoutDef = layoutDef.copy(rows = filteredRows)
             Log.d("KeyboardView", "Filtered numeric row. New rows: ${layoutDef.rows.size}")
@@ -312,6 +316,13 @@ internal fun MainActivity.handleDirectionalKey(keyCode: Int, isShift: Boolean, i
 
 internal fun MainActivity.handleInternalKey(key: KeyDef) {
     if (key.type == "MODIFIER") return
+    if (key.cmd == "KBD_LANGUAGE") {
+        val prefs = getSharedPreferences("settings", Context.MODE_PRIVATE)
+        prefs.edit().putBoolean("keyboard_thai", !prefs.getBoolean("keyboard_thai", false)).apply()
+        resetKeyboardModifiers()
+        loadKeyboardLayout("en_alpha.json")
+        return
+    }
 
     val buffer = bufferManager.getCurrentBuffer()
     val isShift = internalKeyboardView.shiftActive

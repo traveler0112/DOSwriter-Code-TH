@@ -39,8 +39,8 @@ internal object UiText {
         "Forward" to "ไม่วน",
         "One match" to "ทีละจุด",
         "Whole document" to "ทั้งเอกสาร",
-        "# Virtual keyboard settings\n\n: Tap the status bar or press Alt-S. Select Advanced Features > Virtual Keyboard. Choose Android keyboard to use your system keyboard, or Virtual keyboard ON to use the DOS keys.\n: Use ABC for letters and NUM for numbers. K+ and K- adjust the keyboard height." to
-            "# ตั้งค่าแป้นพิมพ์เสมือน\n\n: แตะแถบสถานะหรือกด Alt-S แล้วเลือกคุณสมบัติขั้นสูง > แป้นพิมพ์เสมือน เลือกแป้นพิมพ์ Android เพื่อพิมพ์ไทย หรือเปิดแป้นพิมพ์เสมือนเพื่อใช้แป้น DOS\n: ABC เปิดแป้นตัวอักษร NUM เปิดแป้นตัวเลข K+ และ K- ปรับความสูงของแป้นพิมพ์",
+        "# Virtual keyboard settings\n\n: Tap the status bar or press Alt-S. Select Advanced Features > Virtual Keyboard. Choose Android keyboard to use your system keyboard, or Virtual keyboard ON to use the DOS keys.\n: Tap TH/EN on the DOS letter keyboard to switch between English and Thai (Kedmanee). Tap ⇧ for one shifted character. The app remembers your keyboard language. K+ and K- adjust the keyboard height." to
+            "# ตั้งค่าแป้นพิมพ์เสมือน\n\n: แตะแถบสถานะหรือกด Alt-S แล้วเลือกคุณสมบัติขั้นสูง > แป้นพิมพ์เสมือน เปิดแป้นพิมพ์เสมือนเพื่อใช้แป้น DOS\n: แตะ TH/EN บนแป้นตัวอักษรเพื่อสลับอังกฤษกับไทยเกษมณี แอปจะจำภาษาล่าสุด แตะ ⇧ เพื่อยกแคร่สำหรับตัวถัดไป K+ และ K- ปรับความสูงของแป้นพิมพ์",
         "SHARE" to "แชร์",
         "Classic" to "คลาสสิก",
         "Wheat" to "ข้าวสาลี",

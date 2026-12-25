@@ -19,7 +19,7 @@
       "keys": [
         { "label": "\u241B", "weight": 1.0, "type": "CMD", "cmd": "EXIT_SPLIT" },
         { "label": "\u2318", "weight": 1.0, "type": "CMD", "cmd": "MINIMIZE" },
-        { "label": "", "weight": 1.0, "type": "CMD", "cmd": "NONE" },
+        { "label": "TH/EN", "weight": 1.6, "type": "CMD", "cmd": "KBD_LANGUAGE" },
         { "label": ">>", "weight": 1.0, "type": "CMD", "cmd": "MacroInsert", "ctrl_cmd": "MacroEdit" },
         { "label": "", "weight": 1.0, "type": "CMD", "cmd": "NONE" },
         { "label": ",", "weight": 1.0, "type": "CHAR", "value": "," },

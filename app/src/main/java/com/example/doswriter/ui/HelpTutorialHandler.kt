@@ -90,7 +90,7 @@ internal fun MainActivity.showVirtualKeyboardAssignmentsMenu() {
         val images = listOf("alpha-keyboard.png", "punctuation-keyboard.png", "numeric-keyboard.png")
         if (index == 0) {
             helpOverlay.onExitRequested = { showVirtualKeyboardAssignmentsMenu() }
-            helpOverlay.show(UiText.t("# Virtual keyboard settings\n\n: Tap the status bar or press Alt-S. Select Advanced Features > Virtual Keyboard. Choose Android keyboard to use your system keyboard, or Virtual keyboard ON to use the DOS keys.\n: Use ABC for letters and NUM for numbers. K+ and K- adjust the keyboard height."))
+            helpOverlay.show(UiText.t("# Virtual keyboard settings\n\n: Tap the status bar or press Alt-S. Select Advanced Features > Virtual Keyboard. Choose Android keyboard to use your system keyboard, or Virtual keyboard ON to use the DOS keys.\n: Tap TH/EN on the DOS letter keyboard to switch between English and Thai (Kedmanee). Tap ⇧ for one shifted character. The app remembers your keyboard language. K+ and K- adjust the keyboard height."))
         } else if (index < 4) {
             onReferenceDismiss = { showVirtualKeyboardAssignmentsMenu() }
             referenceOverlay.show(images[index - 1])
