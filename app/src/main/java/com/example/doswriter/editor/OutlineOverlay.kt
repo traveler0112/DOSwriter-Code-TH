@@ -1,5 +1,7 @@
 package com.example.doswriter.editor
 
+import com.example.doswriter.UiText
+
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -158,7 +160,7 @@ class OutlineOverlay @JvmOverloads constructor(
         clearPreview()
 
         if (item.remotePath != null) {
-            previewText = "[Remote File: ${item.name}]\nSync server required for preview."
+            previewText = UiText.t("[Remote File: @0]\nSync server required for preview.", item.name)
             invalidate()
             return
         }
@@ -195,7 +197,7 @@ class OutlineOverlay @JvmOverloads constructor(
                 }
             }
         } catch (e: Exception) {
-            previewText = "Preview Error: ${e.message}"
+            previewText = UiText.t("Preview Error: @0", e.message)
         }
         invalidate()
     }
@@ -243,7 +245,7 @@ class OutlineOverlay @JvmOverloads constructor(
                         }
                     } catch (e2: Exception) {}
                 }
-                previewLayouts.add(PreviewLayout(null, 0f, null, "Image not found: $path"))
+                previewLayouts.add(PreviewLayout(null, 0f, null, UiText.t("Image not found: @0", path)))
                 return@forEach
             }
             
@@ -444,10 +446,10 @@ class OutlineOverlay @JvmOverloads constructor(
         if (items.isEmpty() && mode == Mode.SELECT) {
             textPaint.color = menuTextColor
             textPaint.isFakeBoldText = true
-            val msg1 = "No items. Enter Ctrl-Alt-O"
-            val msg2 = "to set up Outline Manager."
-            canvas.drawText(msg1, startX, h * 0.48f, textPaint)
-            canvas.drawText(msg2, startX, h * 0.54f, textPaint)
+            val msg1 = UiText.t("No items. Enter Ctrl-Alt-O")
+            val msg2 = UiText.t("to set up Outline Manager.")
+            canvas.drawLabel(msg1, startX, h * 0.48f, textPaint)
+            canvas.drawLabel(msg2, startX, h * 0.54f, textPaint)
             textPaint.isFakeBoldText = false
             return
         }
@@ -455,10 +457,10 @@ class OutlineOverlay @JvmOverloads constructor(
         val startY = h * 0.16f 
         val maxVisible = calculateMaxVisible()
 
-        val title = if (mode == Mode.SELECT) "OUTLINE SELECTION" else "OUTLINE SETUP"
+        val title = if (mode == Mode.SELECT) UiText.t("OUTLINE SELECTION") else UiText.t("OUTLINE SETUP")
         textPaint.color = menuTextColor
         textPaint.isFakeBoldText = true
-        canvas.drawText(title, startX, h * 0.10f, textPaint)
+        canvas.drawLabel(title, startX, h * 0.10f, textPaint)
         textPaint.isFakeBoldText = false
 
         for (i in 0 until maxVisible) {
@@ -483,7 +485,7 @@ class OutlineOverlay @JvmOverloads constructor(
             var label = if (displayItem.isFolder) "📁 " + displayItem.item.name else displayItem.item.name
             
             if (label.isEmpty()) {
-                label = "(empty)"
+                label = UiText.t("(empty)")
             }
             
             // Truncate label to fit half screen
@@ -566,17 +568,17 @@ class OutlineOverlay @JvmOverloads constructor(
             canvas.restore()
         } else {
             textPaint.color = if (isEinkMode) Color.LTGRAY else Color.DKGRAY
-            canvas.drawText("No Preview", previewLeft + 20f, h * 0.5f, textPaint)
+            canvas.drawLabel(UiText.t("No Preview"), previewLeft + 20f, h * 0.5f, textPaint)
         }
 
         // Legend at the bottom
         val baseSize = textPaint.textSize
         textPaint.color = if (isEinkMode) Color.BLACK else Color.rgb(200, 200, 200)
         textPaint.textSize = baseSize * 0.60f
-        val legend = if (mode == Mode.SELECT) "[Enter] Load | [Shift+Enter] Buffer 1-8 | [Esc] Exit" 
-                    else "[F] Folder | [C] Container | [D] Delete | [L] Link | [K] Link Remote | [U] Unlink | [R] Rename | [S] Save | [O] Load | [Esc] Exit"
+        val legend = if (mode == Mode.SELECT) UiText.t("[Enter] Load | [Shift+Enter] Buffer 1-8 | [Esc] Exit")
+                    else UiText.t("[F] Folder | [C] Container | [D] Delete | [L] Link | [K] Link Remote | [U] Unlink | [R] Rename | [S] Save | [O] Load | [Esc] Exit")
         
-        canvas.drawText(legend, startX, h * 0.92f, textPaint)
+        canvas.drawLabel(legend, startX, h * 0.92f, textPaint)
         textPaint.textSize = baseSize
     }
 }

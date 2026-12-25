@@ -1,5 +1,7 @@
 package com.example.doswriter.ui
 
+import com.example.doswriter.UiText
+
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -50,7 +52,7 @@ internal fun MainActivity.loadViewerImage() {
             if (bmp != null) {
                 targetViews.forEach { it.setViewerBitmap(bmp, path) }
             } else {
-                Toast.makeText(this, "Failed to load remote image", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, UiText.t("Failed to load remote image"), Toast.LENGTH_SHORT).show()
             }
         }
     } else {
@@ -68,23 +70,23 @@ internal fun MainActivity.toggleSlideshow() {
     slideshowActive = !slideshowActive
     if (slideshowActive) {
         slideshowHandler.postDelayed(slideshowRunnable, imageFolderManager.slideshowIntervalSec * 1000L)
-        showStatusToast("Slideshow: ON")
+        showStatusToast(UiText.t("Slideshow: ON"))
     } else {
         slideshowHandler.removeCallbacks(slideshowRunnable)
-        showStatusToast("Slideshow: OFF")
+        showStatusToast(UiText.t("Slideshow: OFF"))
     }
 }
 
 internal fun MainActivity.handleSyncEvent(event: SyncManager.Event) {
     when (event) {
-        is SyncManager.Event.Connected -> { showStatusToast("Synced with Host"); applyTheme() }
-        is SyncManager.Event.Disconnected -> { showStatusToast("Disconnected from Host"); applyTheme() }
+        is SyncManager.Event.Connected -> { showStatusToast(UiText.t("Synced with Host")); applyTheme() }
+        is SyncManager.Event.Disconnected -> { showStatusToast(UiText.t("Disconnected from Host")); applyTheme() }
         is SyncManager.Event.Error -> Toast.makeText(this, event.message, Toast.LENGTH_LONG).show()
         is SyncManager.Event.FileReceived -> {
             val ext = event.path.substringAfterLast(".", "").lowercase()
             val textExts = listOf("txt", "md", "html", "css", "json", "xml", "epol", "csv", "log")
             if (ext !in textExts && ext.isNotEmpty() && event.path.contains(".")) {
-                Toast.makeText(this, "Remote Sync: Ignored non-text file ${event.path}", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, UiText.t("Remote Sync: Ignored non-text file @0", event.path), Toast.LENGTH_LONG).show()
                 return
             }
 
@@ -97,16 +99,16 @@ internal fun MainActivity.handleSyncEvent(event: SyncManager.Event) {
             bufferManager.saveBuffers()
             editorView.setBuffer(buffer) 
             updateStatus()
-            showStatusToast("Loaded ${buffer.fileName}")
+            showStatusToast(UiText.t("Loaded @0", buffer.fileName))
         }
         is SyncManager.Event.SaveOk -> {
-            showStatusToast("Sync Save OK: ${event.path.substringAfterLast("/")}")
+            showStatusToast(UiText.t("Sync Save OK: @0", event.path.substringAfterLast("/")))
         }
         is SyncManager.Event.RemoteFileModified -> {
             val buffer = bufferManager.getCurrentBuffer()
             if (buffer.syncFilePath == event.path) {
                 if (buffer.isDirty) {
-                    Toast.makeText(this, "REMOTE CHANGE DETECTED (Local modified - not reloaded)", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, UiText.t("REMOTE CHANGE DETECTED (Local modified - not reloaded)"), Toast.LENGTH_LONG).show()
                 } else {
                     syncManager.openRemoteFile(event.path)
                 }
@@ -123,7 +125,7 @@ internal fun MainActivity.triggerAutoSyncPush() {
             syncManager.saveRemoteFile(path, buffer.getCleanText())
             buffer.markClean()
             updateStatus()
-            Log.d("Sync", "Auto-pushed $path")
+            Log.d("Sync", UiText.t("Auto-pushed @0", path))
         }
     }
     autoSyncHandler.postDelayed(autoSyncRunnable, bufferManager.autoSyncIntervalMins * 60000L)
@@ -136,13 +138,13 @@ internal fun MainActivity.resetAutoSyncTimer() {
 
 internal fun MainActivity.handleOutlineFileSelected(path: String, name: String, isRemote: Boolean, shiftPressed: Boolean) {
     if (shiftPressed) {
-        val options = (0 until 8).map { "Buffer ${it + 1}: ${bufferManager.getBufferAt(it).fileName ?: "Empty"}" }
-        selectionOverlay.show("Load Into Buffer:", options, 0, { index ->
+        val options = (0 until 8).map { UiText.t("Buffer @0: @1", it + 1, bufferManager.getBufferAt(it).fileName ?: UiText.t("Empty")) }
+        selectionOverlay.show(UiText.t("Load Into Buffer:"), options, 0, { index ->
             if (bufferManager.switchBuffer(index)) {
                 editorView.setBuffer(bufferManager.getCurrentBuffer())
                 if (isRemote) {
                     if (syncManager.isConnected()) syncManager.openRemoteFile(path)
-                    else Toast.makeText(this, "Sync not connected", Toast.LENGTH_SHORT).show()
+                    else Toast.makeText(this, UiText.t("Sync not connected"), Toast.LENGTH_SHORT).show()
                 } else {
                     handleDocumentOpened(Uri.parse(path))
                 }
@@ -155,7 +157,7 @@ internal fun MainActivity.handleOutlineFileSelected(path: String, name: String, 
         if (syncManager.isConnected()) {
             syncManager.openRemoteFile(path)
         } else {
-            Toast.makeText(this, "Sync not connected", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, UiText.t("Sync not connected"), Toast.LENGTH_SHORT).show()
         }
     } else {
         handleDocumentOpened(Uri.parse(path))
@@ -165,7 +167,7 @@ internal fun MainActivity.handleOutlineFileSelected(path: String, name: String, 
 internal fun MainActivity.handleOutlineSetupAction(item: com.example.doswriter.logic.OutlineManager.OutlineItem?, action: OutlineOverlay.Action) {
     when (action) {
         OutlineOverlay.Action.ADD_FOLDER -> {
-            inputOverlay.show("Folder Name:", "", { name ->
+            inputOverlay.show(UiText.t("Folder Name:"), "", { name ->
                 outlineManager.addFolder(name)
                 outlineOverlay.refresh()
             }, { })
@@ -178,8 +180,8 @@ internal fun MainActivity.handleOutlineSetupAction(item: com.example.doswriter.l
         }
         OutlineOverlay.Action.DELETE -> {
             if (item != null) {
-                val label = if (item is com.example.doswriter.logic.OutlineManager.OutlineItem.Folder) "Folder: ${item.name}" else "Container: ${item.name}"
-                selectionOverlay.show("Delete $label?", listOf("No", "Yes"), 1, { choice ->
+                val label = if (item is com.example.doswriter.logic.OutlineManager.OutlineItem.Folder) UiText.t("Folder: @0", item.name) else UiText.t("Container: @0", item.name)
+                selectionOverlay.show(UiText.t("Delete @0?", label), listOf(UiText.t("No"), UiText.t("Yes")), 1, { choice ->
                     if (choice == 1) {
                         outlineManager.removeItem(item)
                         outlineOverlay.refresh()
@@ -189,7 +191,7 @@ internal fun MainActivity.handleOutlineSetupAction(item: com.example.doswriter.l
         }
         OutlineOverlay.Action.RENAME -> {
             if (item != null) {
-                inputOverlay.show("New Name:", item.name, { name ->
+                inputOverlay.show(UiText.t("New Name:"), item.name, { name ->
                     item.name = name
                     outlineManager.markDirty()
                     outlineOverlay.refresh()
@@ -211,7 +213,7 @@ internal fun MainActivity.handleOutlineSetupAction(item: com.example.doswriter.l
                         pendingLinkRemoteContainerId = null
                         outlineOverlay.refresh()
                     }
-                } else Toast.makeText(this, "Sync not connected", Toast.LENGTH_SHORT).show()
+                } else Toast.makeText(this, UiText.t("Sync not connected"), Toast.LENGTH_SHORT).show()
             }
         }
         OutlineOverlay.Action.UNLINK -> {
@@ -235,9 +237,9 @@ internal fun MainActivity.performOutlineSave(uri: Uri) {
             val json = outlineManager.exportToJson()
             stream.write(json.toByteArray())
             outlineManager.markClean()
-            showStatusToast("Outline saved")
+            showStatusToast(UiText.t("Outline saved"))
         }
-    } catch (e: Exception) { Toast.makeText(this, "Outline save failed", Toast.LENGTH_LONG).show() }
+    } catch (e: Exception) { Toast.makeText(this, UiText.t("Outline save failed"), Toast.LENGTH_LONG).show() }
 }
 
 internal fun MainActivity.handleOutlineOpened(uri: Uri) {
@@ -247,9 +249,9 @@ internal fun MainActivity.handleOutlineOpened(uri: Uri) {
             outlineManager.importFromJson(data)
             outlineManager.currentFileUri = uri.toString()
             outlineManager.markClean()
-            showStatusToast("Outline loaded")
+            showStatusToast(UiText.t("Outline loaded"))
         }
-    } catch (e: Exception) { Toast.makeText(this, "Outline load failed", Toast.LENGTH_LONG).show() }
+    } catch (e: Exception) { Toast.makeText(this, UiText.t("Outline load failed"), Toast.LENGTH_LONG).show() }
 }
 
 internal fun MainActivity.handleDocumentOpened(uri: Uri) {
@@ -291,18 +293,18 @@ internal fun MainActivity.handleDocumentOpened(uri: Uri) {
                 recentFileManager.addFile(uri.toString(), name, false)
                 editorView.setBuffer(buffer) 
                 updateStatus()
-                showStatusToast("Loaded ${buffer.fileName}")
+                showStatusToast(UiText.t("Loaded @0", buffer.fileName))
 
                 val textLength = text.length
                 val warningLimit = bufferManager.largeFileWarningLimit
                 if (warningLimit > 0 && textLength > warningLimit) {
                     val sizeKb = textLength / 1000
-                    Toast.makeText(this, "Large File Opened ($sizeKb KB). 50KB-100KB recommended per buffer.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, UiText.t("Large File Opened (@0 KB). 50KB-100KB recommended per buffer.", sizeKb), Toast.LENGTH_LONG).show()
                 }
             }
         }
         bufferManager.saveBuffers()
-    } catch (e: Exception) { Toast.makeText(this, "Open failed", Toast.LENGTH_LONG).show() }
+    } catch (e: Exception) { Toast.makeText(this, UiText.t("Open failed"), Toast.LENGTH_LONG).show() }
 }
 
 internal fun MainActivity.handleDocumentCreated(uri: Uri) {
@@ -316,14 +318,14 @@ internal fun MainActivity.handleDocumentCreated(uri: Uri) {
 internal fun MainActivity.handlePdfFavoritesExported(uri: Uri) {
     try {
         val buffer = bufferManager.getCurrentBuffer()
-        val text = "PDF Favorites for ${buffer.fileName ?: "Document"}\n\n" +
-                buffer.pdfFavorites.joinToString("\n") { "Page ${it.pageIndex + 1}: ${it.identifier}" }
+        val text = UiText.t("PDF Favorites for @0\n\n", buffer.fileName ?: UiText.t("Document")) +
+                buffer.pdfFavorites.joinToString("\n") { UiText.t("Page @0: @1", it.pageIndex + 1, it.identifier) }
         
         contentResolver.openOutputStream(uri)?.use { it.write(text.toByteArray()) }
-        showStatusToast("Favorites exported")
+        showStatusToast(UiText.t("Favorites exported"))
     } catch (e: Exception) {
         e.printStackTrace()
-        Toast.makeText(this, "Export failed", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, UiText.t("Export failed"), Toast.LENGTH_SHORT).show()
     }
 }
 
@@ -360,7 +362,7 @@ internal fun MainActivity.handlePdfCreated(uri: Uri) {
                     typeface = Typeface.MONOSPACE
                     isFakeBoldText = true
                 }
-                canvas.drawText("BUFFER ${bufferIdx + 1}: ${buffer.fileName ?: "Unnamed"}", margin, currentY, headerPaint)
+                canvas.drawText(UiText.t("BUFFER @0: @1", bufferIdx + 1, buffer.fileName ?: UiText.t("Unnamed")), margin, currentY, headerPaint)
                 currentY += 30f
 
                 if (isMarkdown) {
@@ -420,7 +422,7 @@ internal fun MainActivity.handlePdfCreated(uri: Uri) {
                                 currentY += imgHeight + 10f
                             } else {
                                 val errorPaint = Paint(mdPaint).apply { color = android.graphics.Color.RED }
-                                canvas.drawText("[Error: Image not found ($path)]", margin, currentY + 15f, errorPaint)
+                                canvas.drawText(UiText.t("[Error: Image not found (@0)]", path), margin, currentY + 15f, errorPaint)
                                 currentY += 25f
                             }
                             i++
@@ -525,11 +527,11 @@ internal fun MainActivity.handlePdfCreated(uri: Uri) {
             }
             document.writeTo(stream)
             document.close()
-            showStatusToast("PDF created")
+            showStatusToast(UiText.t("PDF created"))
         }
     } catch (e: Exception) { 
         e.printStackTrace()
-        Toast.makeText(this, "PDF failed: ${e.message}", Toast.LENGTH_LONG).show() 
+        Toast.makeText(this, UiText.t("PDF failed: @0", e.message), Toast.LENGTH_LONG).show()
     }
 }
 
@@ -635,11 +637,11 @@ internal fun MainActivity.generateManuscriptPdf(uri: Uri) {
 
             document.writeTo(stream)
             document.close()
-            showStatusToast("Manuscript PDF created")
+            showStatusToast(UiText.t("Manuscript PDF created"))
         }
     } catch (e: Exception) { 
         e.printStackTrace()
-        Toast.makeText(this, "Manuscript Export failed", Toast.LENGTH_LONG).show() 
+        Toast.makeText(this, UiText.t("Manuscript Export failed"), Toast.LENGTH_LONG).show()
     }
 }
 
@@ -684,9 +686,9 @@ internal fun MainActivity.generateMiniBookPdf(uri: Uri) {
             document.finishPage(page)
             document.writeTo(stream)
             document.close()
-            showStatusToast("Mini-Book PDF created")
+            showStatusToast(UiText.t("Mini-Book PDF created"))
         }
-    } catch (e: Exception) { e.printStackTrace(); Toast.makeText(this, "Mini-Book failed", Toast.LENGTH_LONG).show() }
+    } catch (e: Exception) { e.printStackTrace(); Toast.makeText(this, UiText.t("Mini-Book failed"), Toast.LENGTH_LONG).show() }
 }
 
 internal fun MainActivity.wrapTextForPdf(text: String, paint: Paint, maxWidth: Int): List<String> {
@@ -714,11 +716,11 @@ internal fun MainActivity.handleTransferToRemote(uri: Uri) {
         val content = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
         if (content != null) {
             syncManager.saveRemoteFile(name, content)
-            Toast.makeText(this, "Transferring $name to host...", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, UiText.t("Transferring @0 to host...", name), Toast.LENGTH_SHORT).show()
             enableImmersiveMode()
         }
     } catch (e: Exception) {
-        Toast.makeText(this, "Transfer failed: ${e.message}", Toast.LENGTH_LONG).show()
+        Toast.makeText(this, UiText.t("Transfer failed: @0", e.message), Toast.LENGTH_LONG).show()
     }
 }
 
@@ -726,6 +728,6 @@ internal fun MainActivity.performUriSave(uri: Uri) {
     try {
         contentResolver.openOutputStream(uri, "wt")?.use { it.write(bufferManager.getCurrentBuffer().getCleanText().toByteArray()) }
         bufferManager.getCurrentBuffer().markClean()
-            showStatusToast("Saved successfully")
-    } catch (e: Exception) { e.printStackTrace(); Toast.makeText(this, "Save failed", Toast.LENGTH_LONG).show() }
+            showStatusToast(UiText.t("Saved successfully"))
+    } catch (e: Exception) { e.printStackTrace(); Toast.makeText(this, UiText.t("Save failed"), Toast.LENGTH_LONG).show() }
 }

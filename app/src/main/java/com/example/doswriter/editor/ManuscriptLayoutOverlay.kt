@@ -1,5 +1,7 @@
 package com.example.doswriter.editor
 
+import com.example.doswriter.UiText
+
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -319,13 +321,13 @@ class ManuscriptLayoutOverlay @JvmOverloads constructor(
         }
         
         // --- Floating Info Box ---
-        val windowInfo = if (tilesCount == 1) "Page ${windowStartIdx + 1} of ${pageBreaks.size}" 
-                        else "Pages ${windowStartIdx + 1} - ${min(windowStartIdx + tilesCount, pageBreaks.size)} of ${pageBreaks.size}"
+        val windowInfo = if (tilesCount == 1) UiText.t("Page @0 of @1", windowStartIdx + 1, pageBreaks.size)
+                        else UiText.t("Pages @0 - @1 of @2", windowStartIdx + 1, min(windowStartIdx + tilesCount, pageBreaks.size), pageBreaks.size)
         val boxW = 400f
         val boxH = 60f
         val boxRect = RectF(width/2f - boxW/2f, height - boxH - 30f, width/2f + boxW/2f, height - 30f)
         canvas.drawRoundRect(boxRect, 10f, 10f, circlePaint)
-        canvas.drawText(windowInfo, width / 2f, boxRect.centerY() + 12f, infoPaint.apply { textSize = 28f })
+        canvas.drawLabel(windowInfo, width / 2f, boxRect.centerY() + 12f, infoPaint.apply { textSize = 28f })
     }
 
     private fun drawDetailView(canvas: Canvas) {
@@ -350,9 +352,9 @@ class ManuscriptLayoutOverlay @JvmOverloads constructor(
         canvas.drawBitmap(bitmap, null, destRect, null)
 
         val globalIdx = windowStartIdx + selectedIdxInWindow
-        val info = "Page ${globalIdx + 1} of ${pageBreaks.size}"
-        canvas.drawText(info, screenW / 2f, screenH - 70f, infoPaint.apply { textSize = 32f })
-        canvas.drawText("Enter to Select | Esc for Grid", screenW / 2f, screenH - 30f, infoPaint.apply { textSize = 24f; color = Color.LTGRAY })
+        val info = UiText.t("Page @0 of @1", globalIdx + 1, pageBreaks.size)
+        canvas.drawLabel(info, screenW / 2f, screenH - 70f, infoPaint.apply { textSize = 32f })
+        canvas.drawLabel(UiText.t("Enter to Select | Esc for Grid"), screenW / 2f, screenH - 30f, infoPaint.apply { textSize = 24f; color = Color.LTGRAY })
     }
 
     private val destRect = RectF()

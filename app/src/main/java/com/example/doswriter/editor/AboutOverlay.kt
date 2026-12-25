@@ -1,5 +1,7 @@
 package com.example.doswriter.editor
 
+import com.example.doswriter.UiText
+
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -34,13 +36,13 @@ class AboutOverlay @JvmOverloads constructor(
     private fun getLines(): List<String> {
         val buildDate = com.example.doswriter.BuildConfig.APK_BUILD_DATE
         return listOf(
-            "DOSwriter Android text editing app",
+            UiText.t("DOSwriter Android text editing app"),
             "",
-            "Build version : DOSwriter.v0.9-$buildDate",
+            UiText.t("Build version : DOSwriter.v0.9-@0", buildDate),
             "",
-            "This program is distributed in the hope that it will be useful,",
-            "but WITHOUT ANY WARRANTY; without even the implied warranty",
-            "of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE."
+            UiText.t("This program is distributed in the hope that it will be useful,"),
+            UiText.t("but WITHOUT ANY WARRANTY; without even the implied warranty"),
+            UiText.t("of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.")
         )
     }
 
@@ -62,7 +64,7 @@ class AboutOverlay @JvmOverloads constructor(
 
         getLines().forEach { line ->
             if (line.isNotEmpty()) {
-                canvas.drawText(line, w / 2f, currentY, textPaint)
+                canvas.drawLabel(line, w / 2f, currentY, textPaint)
             }
             currentY += 50f
         }

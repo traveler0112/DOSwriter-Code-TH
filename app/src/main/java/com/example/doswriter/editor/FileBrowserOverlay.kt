@@ -1,5 +1,7 @@
 package com.example.doswriter.editor
 
+import com.example.doswriter.UiText
+
 import android.content.Context
 import android.graphics.*
 import android.graphics.pdf.PdfRenderer
@@ -110,7 +112,7 @@ class FileBrowserOverlay @JvmOverloads constructor(
             try {
                 currentDir = DocumentFile.fromTreeUri(context, Uri.parse(initialDirUri))
             } catch (e: Exception) {
-                Log.e("FileBrowser", "Failed to load initial dir", e)
+                Log.e("FileBrowser", UiText.t("Failed to load initial dir"), e)
             }
         }
         
@@ -399,7 +401,7 @@ class FileBrowserOverlay @JvmOverloads constructor(
                 previewText = text?.take(1000)
             }
         } catch (e: Exception) {
-            previewText = "Preview Error: ${e.message}"
+            previewText = UiText.t("Preview Error: @0", e.message)
         }
         invalidate()
     }
@@ -430,9 +432,9 @@ class FileBrowserOverlay @JvmOverloads constructor(
 
     private fun getRelativePath(): String {
         val root = rootDir ?: return mode.name
-        val current = currentDir ?: return root.name ?: "Root"
+        val current = currentDir ?: return root.name ?: UiText.t("Root")
         
-        val rootName = root.name ?: "Root"
+        val rootName = root.name ?: UiText.t("Root")
         if (root.uri == current.uri) return rootName
 
         val pathParts = mutableListOf<String>()
@@ -480,9 +482,9 @@ class FileBrowserOverlay @JvmOverloads constructor(
         textPaint.isFakeBoldText = true
         
         val modeStr = when(mode) {
-            Mode.OPEN -> "[OPEN] "
-            Mode.SAVE_AS -> "[SAVE] "
-            Mode.BROWSE -> "[FILE] "
+            Mode.OPEN -> UiText.t("[OPEN] ")
+            Mode.SAVE_AS -> UiText.t("[SAVE] ")
+            Mode.BROWSE -> UiText.t("[FILE] ")
         }
         val folderPath = getRelativePath()
         val title = modeStr + folderPath
@@ -495,13 +497,13 @@ class FileBrowserOverlay @JvmOverloads constructor(
             textPaint.textSize = titleSize
         }
         
-        canvas.drawText(title, startX, h * 0.10f, textPaint)
+        canvas.drawLabel(title, startX, h * 0.10f, textPaint)
         textPaint.textSize = originalTitleSize
         textPaint.isFakeBoldText = false
 
         // File List
         if (displayItems.isEmpty()) {
-            canvas.drawText("(empty folder)", startX, h * 0.5f, textPaint)
+            canvas.drawLabel(UiText.t("(empty folder)"), startX, h * 0.5f, textPaint)
         } else {
             for (i in 0 until maxVisible) {
                 val idx = scrollOffset + i
@@ -521,9 +523,9 @@ class FileBrowserOverlay @JvmOverloads constructor(
                 }
                 
                 val label = when {
-                    item.isUp -> "⤴ [PARENT FOLDER]"
+                    item.isUp -> UiText.t("⤴ [PARENT FOLDER]")
                     item.file?.isDirectory == true -> "📁 " + item.file.name
-                    else -> "📄 " + (item.file?.name ?: "unnamed")
+                    else -> "📄 " + (item.file?.name ?: UiText.t("unnamed"))
                 }
                 canvas.drawText(label, startX, y, textPaint)
             }
@@ -546,7 +548,7 @@ class FileBrowserOverlay @JvmOverloads constructor(
             borderPaint.strokeWidth = oldWidth
 
             textPaint.color = if (isInputFocused) Color.BLACK else menuTextColor
-            val prefix = if (isInputFocused) "Name (Focused): " else "Name: "
+            val prefix = if (isInputFocused) UiText.t("Name (Focused): ") else UiText.t("Name: ")
             if (isInputFocused) textPaint.isFakeBoldText = true
             
             val prefixX = left + 40f
@@ -602,13 +604,13 @@ class FileBrowserOverlay @JvmOverloads constructor(
         textPaint.color = if (isEinkMode) Color.BLACK else Color.rgb(200, 200, 200)
         
         val legend = if (showInput) {
-            if (isInputFocused) "[Enter] SAVE FILE | [Tab] Navigate Tree | [Del] Bspace"
-            else "[Enter] Open Folder | [Tab] Edit Name | [Del] Up"
+            if (isInputFocused) UiText.t("[Enter] SAVE FILE | [Tab] Navigate Tree | [Del] Bspace")
+            else UiText.t("[Enter] Open Folder | [Tab] Edit Name | [Del] Up")
         } else {
-            "[Enter] Open/Enter | [Del] Delete | [Ctrl+N] New Folder | [Esc] Exit"
+            UiText.t("[Enter] Open/Enter | [Del] Delete | [Ctrl+N] New Folder | [Esc] Exit")
         }
 
-        canvas.drawText(legend, startX, bottom - 30f, textPaint)
+        canvas.drawLabel(legend, startX, bottom - 30f, textPaint)
         textPaint.textSize = baseSize // RESTORE SIZE
     }
 }

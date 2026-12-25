@@ -1,5 +1,7 @@
 package com.example.doswriter.logic
 
+import com.example.doswriter.UiText
+
 import android.content.Context
 import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
@@ -344,7 +346,7 @@ class ManuscriptEngine(private val context: Context) {
                 val entry = entries[entryIndex]
                 "${entry.delimiter}\n${entry.text}"
             } else {
-                "No log entries found in scratchlog.txt"
+                UiText.t("No log entries found in scratchlog.txt")
             }
 
             val spanned = if (android.os.Build.VERSION.SDK_INT >= 24) {

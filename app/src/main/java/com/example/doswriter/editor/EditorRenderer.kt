@@ -1,5 +1,7 @@
 package com.example.doswriter.editor
 
+import com.example.doswriter.UiText
+
 import com.example.doswriter.model.*
 import android.graphics.*
 import android.graphics.pdf.PdfRenderer
@@ -143,7 +145,7 @@ internal fun EditorView.drawPdf(canvas: Canvas, top: Float, bottom: Float) {
             } else {
                 val paint = Paint().apply { color = Color.LTGRAY; style = Paint.Style.STROKE; strokeWidth = 2f }
                 canvas.drawRect(xPos, y, xPos + pageWidth, y + pageHeight, paint)
-                canvas.drawText("Loading Page ${i + 1}...", xPos + 20f, y + pageHeight / 2f, textPaint)
+                canvas.drawText(UiText.t("Loading Page @0...", i + 1), xPos + 20f, y + pageHeight / 2f, textPaint)
                 schedulePdfRender()
             }
         }
@@ -212,7 +214,7 @@ internal fun EditorView.drawMarkdown(canvas: Canvas, top: Float, bottom: Float) 
                 runningHeight += h
             } else {
                 mdPaint.color = Color.RED
-                val errorMsg = "Error: Image not found ($path)"
+                val errorMsg = UiText.t("Error: Image not found (@0)", path)
                 if (y + 40f > top && y < bottom) {
                     canvas.drawText(errorMsg, effectiveSideMargin, y + 30f, mdPaint)
                 }
@@ -484,7 +486,7 @@ internal fun EditorView.drawViewerImage(canvas: Canvas) {
             }
             movieStart = 0
         } catch (e: Exception) {
-            android.util.Log.e("EditorView", "Error loading viewer image: $uriStr", e)
+            android.util.Log.e("EditorView", UiText.t("Error loading viewer image: @0", uriStr), e)
             viewerBitmap = null
             viewerMovie = null
         }
@@ -667,7 +669,7 @@ internal fun EditorView.renderDraw(canvas: Canvas) {
             val oldColor = textPaint.color
             textPaint.color = Color.GRAY
             textPaint.alpha = 100
-            canvas.drawText("DOSwriter    Menus : ALT-F    Help : ALT-H", sideMargin - scrollXOffset, yBase - scrollYOffset + (currentBuffer.prefix.count { it == '\n' } * lineHeight), textPaint)
+            canvas.drawLabel(UiText.t("DOSwriter    Menus : ALT-F    Help : ALT-H"), sideMargin - scrollXOffset, yBase - scrollYOffset + (currentBuffer.prefix.count { it == '\n' } * lineHeight), textPaint)
             textPaint.color = oldColor
             textPaint.alpha = 255
         }

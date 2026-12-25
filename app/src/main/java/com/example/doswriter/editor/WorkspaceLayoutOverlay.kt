@@ -1,5 +1,7 @@
 package com.example.doswriter.editor
 
+import com.example.doswriter.UiText
+
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -307,7 +309,7 @@ class WorkspaceLayoutOverlay @JvmOverloads constructor(
                 }
                 if (thumb != null) thumbnailCache[cacheKey] = thumb!!
             } catch (e: Exception) { 
-                android.util.Log.e("LayoutOverlay", "Error loading thumb: $uriStr", e)
+                android.util.Log.e("LayoutOverlay", UiText.t("Error loading thumb: @0", uriStr), e)
             }
         }
         return thumb
@@ -638,7 +640,7 @@ class WorkspaceLayoutOverlay @JvmOverloads constructor(
                 if (cleanText.isEmpty()) {
                     if (buffer.imageUri == null && buffer.pdfUri == null) {
                         canvas.drawRect(pageRect, emptyPaint)
-                        canvas.drawText("[Empty]", pageRect.centerX(), pageRect.centerY() + 10f, textPaint.apply { textSize = 24f; color = Color.LTGRAY })
+                        canvas.drawText(UiText.t("[Empty]"), pageRect.centerX(), pageRect.centerY() + 10f, textPaint.apply { textSize = 24f; color = Color.LTGRAY })
                     }
                 } else {
                     canvas.save()
@@ -683,7 +685,7 @@ class WorkspaceLayoutOverlay @JvmOverloads constructor(
                         canvas.translate(pageRect.left + padding, pageRect.top + padding)
                         sl.draw(canvas)
                     } else if (buffer.imageUri == null && buffer.pdfUri == null) {
-                        canvas.drawText("[Start of File]", pageRect.centerX(), pageRect.centerY(), textPaint.apply { color = Color.GRAY; textSize = 20f })
+                        canvas.drawText(UiText.t("[Start of File]"), pageRect.centerX(), pageRect.centerY(), textPaint.apply { color = Color.GRAY; textSize = 20f })
                     }
                     canvas.restore()
                 }
@@ -699,7 +701,7 @@ class WorkspaceLayoutOverlay @JvmOverloads constructor(
             val syncInd = if (buffer.syncFilePath != null) " [S]" else ""
             val dirtyInd = if (buffer.isDirty) "*" else ""
             val bufferPrefix = if (manager.isTodoWorkspace) "T${i+1}: " else "B${i+1}: "
-            val baseName = buffer.fileName ?: "EMPTY"
+            val baseName = buffer.fileName ?: UiText.t("EMPTY")
             val fullName = bufferPrefix + baseName + syncInd + dirtyInd
             
             val displayName = if (fullName.length <= 20) {

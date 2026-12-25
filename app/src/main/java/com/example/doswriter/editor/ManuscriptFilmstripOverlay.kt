@@ -1,5 +1,7 @@
 package com.example.doswriter.editor
 
+import com.example.doswriter.UiText
+
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -154,9 +156,9 @@ class ManuscriptFilmstripOverlay @JvmOverloads constructor(
         canvas.drawBitmap(bitmap, null, destRect, null)
         
         // Draw info
-        val info = "Page ${currentPageIdx + 1} of ${pageBreaks.size}"
-        canvas.drawText(info, screenW / 2f, destRect.bottom + 60f, infoPaint)
-        canvas.drawText("Enter to jump | Esc to exit", screenW / 2f, destRect.bottom + 110f, infoPaint.apply { textSize = 30f })
+        val info = UiText.t("Page @0 of @1", currentPageIdx + 1, pageBreaks.size)
+        canvas.drawLabel(info, screenW / 2f, destRect.bottom + 60f, infoPaint)
+        canvas.drawLabel(UiText.t("Enter to jump | Esc to exit"), screenW / 2f, destRect.bottom + 110f, infoPaint.apply { textSize = 30f })
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {

@@ -1,5 +1,7 @@
 package com.example.doswriter.logic.hal
 
+import com.example.doswriter.UiText
+
 import android.app.Activity
 
 data class HardwareCapabilities(
@@ -54,7 +56,7 @@ interface HardwareProvider {
     /**
      * Diagnostic info for the Hardware Test page.
      */
-    fun getDiagnosticInfo(): String = "Provider: ${getProviderName()}"
+    fun getDiagnosticInfo(): String = UiText.t("Provider: @0", getProviderName())
 
     /**
      * Vendor-specific extensions

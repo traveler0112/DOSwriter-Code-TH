@@ -1,5 +1,7 @@
 package com.example.doswriter.ui
 
+import com.example.doswriter.UiText
+
 import android.content.Context
 import android.graphics.Color
 import android.net.Uri
@@ -14,12 +16,12 @@ import java.util.*
 
 internal fun MainActivity.showFileManagerSettingsMenu() {
     val options = listOf(
-        "Link Working Folder",
-        "Manage Working Folders",
-        "Sort: ${if (bufferManager.fileBrowserSortMode == 0) "NAME" else "MOST RECENT"}",
-        "File Browser: ${if (bufferManager.useWorkstationFileBrowser) "DOSwriter" else "System"}"
+        UiText.t("Link Working Folder"),
+        UiText.t("Manage Working Folders"),
+        UiText.t("Sort: @0", if (bufferManager.fileBrowserSortMode == 0) UiText.t("NAME") else UiText.t("MOST RECENT")),
+        UiText.t("File Browser: @0", if (bufferManager.useWorkstationFileBrowser) "DOSwriter" else UiText.t("System"))
     )
-    selectionOverlay.show("File Manager", options, 0, {
+    selectionOverlay.show(UiText.t("File Manager"), options, 0, {
         when(it) {
             0 -> linkWorkingFolderLauncher.launch(null)
             1 -> showManageWorkingFoldersMenu()
@@ -40,21 +42,21 @@ internal fun MainActivity.showFileManagerSettingsMenu() {
                 }
             }
         }
-    }, { showAppMenu(6) })
+    }, { showAppMenu(7) })
 }
 
 internal fun MainActivity.showManageWorkingFoldersMenu() {
     val folders = workingFolderManager.getFolders()
     if (folders.isEmpty()) { showFileManagerSettingsMenu(); return }
     val options = folders.map {
-        val suffix = if (it.path == workingFolderManager.currentFolder?.path) " (Current)" else ""
+        val suffix = if (it.path == workingFolderManager.currentFolder?.path) UiText.t(" (Current)") else ""
         it.name + suffix
-    } + "Back"
+    } + UiText.t("Back")
     selectionOverlay.show("WORKING FOLDERS (DEL TO UNLINK)", options, 0, { index ->
         if (index in folders.indices) {
             workingFolderManager.currentFolder = folders[index]
             workingFolderManager.saveFolders()
-            showStatusToast("Working Folder: ${folders[index].name}")
+            showStatusToast(UiText.t("Working Folder: @0", folders[index].name))
             showManageWorkingFoldersMenu()
         } else {
             showFileManagerSettingsMenu()
@@ -63,15 +65,15 @@ internal fun MainActivity.showManageWorkingFoldersMenu() {
 }
 
 internal fun MainActivity.showTrackballSettingsMenu() {
-    val modeLabel = if (bufferManager.scrollWheelMode == 0) "Lines (${bufferManager.scrollWheelLines} lines)" else "Page Jump (Full Screen)"
-    val dragLabel = if (bufferManager.isLeftDragSelectMode) "Select Text (Win/Linux)" else "Pan Viewport"
+    val modeLabel = if (bufferManager.scrollWheelMode == 0) UiText.t("Lines (@0 lines)", bufferManager.scrollWheelLines) else UiText.t("Page Jump (Full Screen)")
+    val dragLabel = if (bufferManager.isLeftDragSelectMode) UiText.t("Select Text (Win/Linux)") else UiText.t("Pan Viewport")
     val options = listOf(
-        "Scroll Mode: $modeLabel",
-        "Lines Per Scroll Notch: ${bufferManager.scrollWheelLines} lines",
-        "Left Drag Action: $dragLabel",
-        "Back"
+        UiText.t("Scroll Mode: @0", modeLabel),
+        UiText.t("Lines Per Scroll Notch: @0 lines", bufferManager.scrollWheelLines),
+        UiText.t("Left Drag Action: @0", dragLabel),
+        UiText.t("Back")
     )
-    selectionOverlay.show("Trackball & Mouse Options", options, 0, {
+    selectionOverlay.show(UiText.t("Trackball & Mouse Options"), options, 0, {
         when(it) {
             0 -> {
                 bufferManager.scrollWheelMode = 1 - bufferManager.scrollWheelMode
@@ -90,11 +92,11 @@ internal fun MainActivity.showTrackballSettingsMenu() {
 }
 
 internal fun MainActivity.showScrollWheelLinesMenu() {
-    val options = listOf("1 Line", "2 Lines", "3 Lines", "5 Lines", "10 Lines", "Back")
+    val options = listOf(UiText.t("1 Line"), UiText.t("2 Lines"), UiText.t("3 Lines"), UiText.t("5 Lines"), UiText.t("10 Lines"), UiText.t("Back"))
     val values = listOf(1, 2, 3, 5, 10)
     val currentIdx = values.indexOf(bufferManager.scrollWheelLines).coerceAtLeast(0)
 
-    selectionOverlay.show("Lines Per Scroll Notch", options, currentIdx, { index ->
+    selectionOverlay.show(UiText.t("Lines Per Scroll Notch"), options, currentIdx, { index ->
         if (index < values.size) {
             bufferManager.scrollWheelLines = values[index]
             bufferManager.saveBuffers()
@@ -107,18 +109,18 @@ internal fun MainActivity.showScrollWheelLinesMenu() {
 
 internal fun MainActivity.showAdvancedFeaturesMenu() {
     val options = listOf(
-        "Manuscript View",
-        "Text Display",
-        "Virtual Keyboard",
-        "Keyboard Mode",
-        "Scratchpad Buffer",
-        "Trackball & Mouse",
-        "Hardware",
-        "Dev",
-        "Request System Brightness Permission",
-        "Back"
+        UiText.t("Manuscript View"),
+        UiText.t("Text Display"),
+        UiText.t("Virtual Keyboard"),
+        UiText.t("Keyboard Mode"),
+        UiText.t("Scratchpad Buffer"),
+        UiText.t("Trackball & Mouse"),
+        UiText.t("Hardware"),
+        UiText.t("Dev"),
+        UiText.t("Request System Brightness Permission"),
+        UiText.t("Back")
     )
-    selectionOverlay.show("Advanced Features", options, 0, {
+    selectionOverlay.show(UiText.t("Advanced Features"), options, 0, {
         when(it) {
             0 -> showManuscriptSettingsMenu()
             1 -> showTextDisplayMenu()
@@ -141,23 +143,23 @@ internal fun MainActivity.showAdvancedFeaturesMenu() {
 }
 
 internal fun MainActivity.showDevMenu() {
-    val warningLabel = if (bufferManager.largeFileWarningLimit == 0) "OFF" else "${bufferManager.largeFileWarningLimit / 1000} KB"
+    val warningLabel = if (bufferManager.largeFileWarningLimit == 0) UiText.t("OFF") else "${bufferManager.largeFileWarningLimit / 1000} KB"
     val options = listOf(
-        "Keyboard Overlay: ${if (internalKeyboardView.showDevOverlay) "ON" else "OFF"}",
-        "Overlay Target: ${internalKeyboardView.keyboardTag.uppercase()}",
-        "Keyboard Debug Mode: ${if (isVirtualKeyboardEnabled) "DISABLED (KBD ON)" else if (isKeyboardDebugEnabled) "ON" else "OFF"}",
-        "Suppress Status Messages: ${if (isStatusMessagesSuppressed) "ON" else "OFF"}",
-        "Persistent Screenshot: ${if (isPersistentScreenshotEnabled) "ON" else "OFF"}",
-        "Image Fade Transitions: ${if (isImageFadeEnabled) "ON" else "OFF"}",
-        "External Font Scan: ${if (isFontScanEnabled) "ON" else "OFF"}",
-        "Pattern Collapse Limit: ${bufferManager.patternCollapseLimit / 1000} KB",
-        "Large File Warning: $warningLabel",
-        "Scripting",
-        "Scan Device Fonts",
-        "Device Info",
-        "Back"
+        UiText.t("Keyboard Overlay: @0", if (internalKeyboardView.showDevOverlay) UiText.t("ON") else UiText.t("OFF")),
+        UiText.t("Overlay Target: @0", internalKeyboardView.keyboardTag.uppercase()),
+        UiText.t("Keyboard Debug Mode: @0", if (isVirtualKeyboardEnabled) UiText.t("DISABLED (KBD ON)") else if (isKeyboardDebugEnabled) UiText.t("ON") else UiText.t("OFF")),
+        UiText.t("Suppress Status Messages: @0", if (isStatusMessagesSuppressed) UiText.t("ON") else UiText.t("OFF")),
+        UiText.t("Persistent Screenshot: @0", if (isPersistentScreenshotEnabled) UiText.t("ON") else UiText.t("OFF")),
+        UiText.t("Image Fade Transitions: @0", if (isImageFadeEnabled) UiText.t("ON") else UiText.t("OFF")),
+        UiText.t("External Font Scan: @0", if (isFontScanEnabled) UiText.t("ON") else UiText.t("OFF")),
+        UiText.t("Pattern Collapse Limit: @0 KB", bufferManager.patternCollapseLimit / 1000),
+        UiText.t("Large File Warning: @0", warningLabel),
+        UiText.t("Scripting"),
+        UiText.t("Scan Device Fonts"),
+        UiText.t("Device Info"),
+        UiText.t("Back")
     )
-    selectionOverlay.show("Dev Settings", options, 0, {
+    selectionOverlay.show(UiText.t("Dev Settings"), options, 0, {
         when(it) {
             0 -> {
                 internalKeyboardView.showDevOverlay = !internalKeyboardView.showDevOverlay
@@ -175,7 +177,7 @@ internal fun MainActivity.showDevMenu() {
                 if (!isVirtualKeyboardEnabled) {
                     isKeyboardDebugEnabled = !isKeyboardDebugEnabled
                 } else {
-                    showStatusToast("Debug Mode requires hardware keyboard")
+                    showStatusToast(UiText.t("Debug Mode requires hardware keyboard"))
                 }
                 showDevMenu()
             }
@@ -209,14 +211,14 @@ internal fun MainActivity.showDevMenu() {
                 val profiler = com.example.doswriter.logic.DeviceProfiler(this)
                 val info = profiler.getDeviceInfo()
                 val details = listOf(
-                    "Manufacturer: ${info.manufacturer}",
-                    "Brand: ${info.brand}",
-                    "Model: ${info.model}",
-                    "Viewport: ${info.width} x ${info.height}",
-                    "API Level: ${info.apiLevel}",
-                    "Back"
+                    UiText.t("Manufacturer: @0", info.manufacturer),
+                    UiText.t("Brand: @0", info.brand),
+                    UiText.t("Model: @0", info.model),
+                    UiText.t("Viewport: @0 x @1", info.width, info.height),
+                    UiText.t("API Level: @0", info.apiLevel),
+                    UiText.t("Back")
                 )
-                selectionOverlay.show("Device Profile", details, 5, { showDevMenu() }, { showDevMenu() })
+                selectionOverlay.show(UiText.t("Device Profile"), details, 5, { showDevMenu() }, { showDevMenu() })
             }
             12 -> showAdvancedFeaturesMenu()
         }
@@ -225,11 +227,11 @@ internal fun MainActivity.showDevMenu() {
 
 internal fun MainActivity.showScriptingEngineSettingsMenu() {
     val options = listOf(
-        "Link Scripting Image Folder",
-        "Script Echo: ${if (bufferManager.isScriptEchoEnabled) "ON" else "OFF"}",
-        "Back"
+        UiText.t("Link Scripting Image Folder"),
+        UiText.t("Script Echo: @0", if (bufferManager.isScriptEchoEnabled) UiText.t("ON") else UiText.t("OFF")),
+        UiText.t("Back")
     )
-    selectionOverlay.show("Scripting", options, 0, {
+    selectionOverlay.show(UiText.t("Scripting"), options, 0, {
         when(it) {
             0 -> linkScriptImageFolderLauncher.launch(null)
             1 -> {
@@ -247,15 +249,15 @@ internal fun MainActivity.showFontScanMenu() {
     val fonts = fontDir.listFiles()?.map { it.name }?.sorted() ?: emptyList()
 
     if (fonts.isEmpty()) {
-        Toast.makeText(this, "Could not access /system/fonts", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, UiText.t("Could not access /system/fonts"), Toast.LENGTH_SHORT).show()
         showDevMenu()
         return
     }
 
-    selectionOverlay.show("System Fonts (${fonts.size})", fonts + "Back", 0, { index ->
+    selectionOverlay.show(UiText.t("System Fonts (@0)", fonts.size), fonts + UiText.t("Back"), 0, { index ->
         if (index < fonts.size) {
             val fontName = fonts[index]
-            inputOverlay.show("Apply this font?", fontName, { name ->
+            inputOverlay.show(UiText.t("Apply this font?"), fontName, { name ->
                 editorView.setFontType(name)
                 bufferManager.saveBuffers()
                 showFontScanMenu()
@@ -267,11 +269,11 @@ internal fun MainActivity.showFontScanMenu() {
 }
 
 internal fun MainActivity.showLargeFileWarningMenu() {
-    val options = listOf("50 KB", "100 KB", "250 KB", "OFF", "Back")
+    val options = listOf("50 KB", "100 KB", "250 KB", UiText.t("OFF"), UiText.t("Back"))
     val values = listOf(50000, 100000, 250000, 0)
     val currentIdx = values.indexOf(bufferManager.largeFileWarningLimit).coerceAtLeast(0)
 
-    selectionOverlay.show("Large File Warning Threshold", options, currentIdx, { index ->
+    selectionOverlay.show(UiText.t("Large File Warning Threshold"), options, currentIdx, { index ->
         if (index < values.size) {
             bufferManager.largeFileWarningLimit = values[index]
             bufferManager.saveBuffers()
@@ -283,11 +285,11 @@ internal fun MainActivity.showLargeFileWarningMenu() {
 }
 
 internal fun MainActivity.showPatternCollapseLimitMenu() {
-    val options = listOf("10 KB", "20 KB", "30 KB", "40 KB", "50 KB", "64 KB", "Back")
+    val options = listOf("10 KB", "20 KB", "30 KB", "40 KB", "50 KB", "64 KB", UiText.t("Back"))
     val values = listOf(10000, 20000, 30000, 40000, 50000, 64000)
     val currentIdx = values.indexOf(bufferManager.patternCollapseLimit).coerceAtLeast(0)
 
-    selectionOverlay.show("Pattern Collapse Limit", options, currentIdx, { index ->
+    selectionOverlay.show(UiText.t("Pattern Collapse Limit"), options, currentIdx, { index ->
         if (index < values.size) {
             bufferManager.patternCollapseLimit = values[index]
             bufferManager.saveBuffers()
@@ -300,17 +302,17 @@ internal fun MainActivity.showPatternCollapseLimitMenu() {
 
 internal fun MainActivity.showFontSettingsMenu() {
     val buffer = bufferManager.getCurrentBuffer()
-    val boldLabel = if (buffer.isBold) "Font Bold: ON" else "Font Bold: OFF"
+    val boldLabel = if (buffer.isBold) UiText.t("Font Bold: ON") else UiText.t("Font Bold: OFF")
     val options = listOf(
-        "Font Selection",
-        "Font Presets (CPL)",
-        "Line Height",
+        UiText.t("Font Selection"),
+        UiText.t("Font Presets (CPL)"),
+        UiText.t("Line Height"),
         boldLabel,
-        "Link Custom Font Folder",
-        "Apply Font Settings Globally",
-        "Back"
+        UiText.t("Link Custom Font Folder"),
+        UiText.t("Apply Font Settings Globally"),
+        UiText.t("Back")
     )
-    selectionOverlay.show("Font Settings", options, 0, {
+    selectionOverlay.show(UiText.t("Font Settings"), options, 0, {
         when(it) {
             0 -> showFontSelectionMenu()
             1 -> showFontPresetMenu()
@@ -326,23 +328,23 @@ internal fun MainActivity.showFontSettingsMenu() {
             }
             5 -> {
                 bufferManager.applyFontToAll()
-                showStatusToast("Font settings applied to all buffers")
+                showStatusToast(UiText.t("Font settings applied to all buffers"))
                 showFontSettingsMenu()
             }
-            6 -> showAppMenu(6)
+            6 -> showAppMenu(7)
         }
-    }, { showAppMenu(6) })
+    }, { showAppMenu(7) })
 }
 
 internal fun MainActivity.showFontPresetMenu() {
     val buffer = bufferManager.getCurrentBuffer()
     val presets = listOf("Pocket", "Compact", "Standard", "Comfortable", "Manuscript")
     val cpls = listOf(45, 60, 75, 90, 100)
-    val options = presets.mapIndexed { idx, name -> "$name (${cpls[idx]} CPL)" } + "Back"
+    val options = presets.mapIndexed { idx, name -> UiText.t("@1 (@0 CPL)", cpls[idx], UiText.t(name)) } + UiText.t("Back")
     
     val currentIdx = presets.indexOf(buffer.activePreset).coerceAtLeast(0)
 
-    selectionOverlay.show("Font Presets (Target CPL)", options, currentIdx, { index ->
+    selectionOverlay.show(UiText.t("Font Presets (Target CPL)"), options, currentIdx, { index ->
         if (index < presets.size) {
             editorView.applyFontPreset(presets[index])
             if (isSettingsGlobal) bufferManager.applyFontToAll()
@@ -356,12 +358,12 @@ internal fun MainActivity.showFontPresetMenu() {
 
 internal fun MainActivity.showLineHeightMenu() {
     val buffer = bufferManager.getCurrentBuffer()
-    val options = listOf("Tight (1.0)", "Standard (1.2)", "Comfortable (1.5)", "Double (2.0)", "Back")
+    val options = listOf(UiText.t("Tight (1.0)"), UiText.t("Standard (1.2)"), UiText.t("Comfortable (1.5)"), UiText.t("Double (2.0)"), UiText.t("Back"))
     val values = listOf(1.0f, 1.2f, 1.5f, 2.0f)
 
     val currentIndex = values.indexOf(buffer.lineSpacing).coerceAtLeast(0)
 
-    selectionOverlay.show("Line Height", options, currentIndex, { index ->
+    selectionOverlay.show(UiText.t("Line Height"), options, currentIndex, { index ->
         if (index < values.size) {
             editorView.setLineSpacing(values[index])
             if (isSettingsGlobal) bufferManager.applyFontToAll()
@@ -435,7 +437,7 @@ internal fun MainActivity.cycleFonts(forward: Boolean) {
         refreshActiveViews()
     }
     bufferManager.saveBuffers()
-    showStatusToast("Font: $selectedType")
+    showStatusToast(UiText.t("Font: @0", selectedType))
 }
 
 internal fun MainActivity.showFontSelectionMenu() {
@@ -453,7 +455,7 @@ internal fun MainActivity.showFontSelectionMenu() {
             // Re-find the first external font to insert separator
             val firstInternalCount = 27 // Number of hardcoded fonts
             if (fontOptions.size > firstInternalCount) {
-                fontOptions.add(firstInternalCount, "--- EXTERNAL FONTS ---")
+                fontOptions.add(firstInternalCount, UiText.t("--- EXTERNAL FONTS ---"))
                 fontTypes.add(firstInternalCount, "---")
             }
         }
@@ -520,7 +522,7 @@ internal fun MainActivity.showFontSelectionMenu() {
         }
     }
 
-    selectionOverlay.show("Select Font", fontOptions, currentIndex, { index ->
+    selectionOverlay.show(UiText.t("Select Font"), fontOptions, currentIndex, { index ->
         val selectedType = fontTypes[index]
         if (selectedType != "---") {
             editorView.setFontType(selectedType)
@@ -535,31 +537,31 @@ internal fun MainActivity.showFontSelectionMenu() {
 }
 
 internal fun MainActivity.showMarginSettingsMenu() {
-    val options = listOf("Side Margin", "Top/Bottom Margin", "Apply Margins Globally", "Back")
-    selectionOverlay.show("Margin Settings", options, 0, {
+    val options = listOf(UiText.t("Side Margin"), UiText.t("Top/Bottom Margin"), UiText.t("Apply Margins Globally"), UiText.t("Back"))
+    selectionOverlay.show(UiText.t("Margin Settings"), options, 0, {
         when(it) {
             0 -> showSideMarginMenu()
             1 -> showTopMarginMenu()
             2 -> {
                 bufferManager.applyMarginsToAll()
-                showStatusToast("Margin settings applied to all buffers")
+                showStatusToast(UiText.t("Margin settings applied to all buffers"))
                 showMarginSettingsMenu()
             }
-            3 -> showAppMenu(6)
+            3 -> showAppMenu(7)
         }
-    }, { showAppMenu(6) })
+    }, { showAppMenu(7) })
 }
 
 internal fun MainActivity.showSideMarginMenu() {
     val vals = listOf(0f, 40f, 60f, 100f, 150f)
-    val options = vals.map { "${it.toInt()}px" } + "Custom..."
-    selectionOverlay.show("Side Margin", options, 0, {
+    val options = vals.map { UiText.t("@0px", it.toInt()) } + UiText.t("Custom...")
+    selectionOverlay.show(UiText.t("Side Margin"), options, 0, {
         if (it < 5) {
             editorView.setSideMargin(vals[it])
             if (isSettingsGlobal) bufferManager.applyMarginsToAll()
             bufferManager.saveBuffers()
         }
-        else inputOverlay.show("Enter Side Margin (px):", bufferManager.getCurrentBuffer().sideMargin.toString(), { v ->
+        else inputOverlay.show(UiText.t("Enter Side Margin (px):"), bufferManager.getCurrentBuffer().sideMargin.toString(), { v ->
             editorView.setSideMargin(v.toFloatOrNull() ?: 60f)
             if (isSettingsGlobal) bufferManager.applyMarginsToAll()
             bufferManager.saveBuffers(); showSideMarginMenu()
@@ -569,14 +571,14 @@ internal fun MainActivity.showSideMarginMenu() {
 
 internal fun MainActivity.showTopMarginMenu() {
     val vals = listOf(0f, 40f, 60f, 100f, 150f)
-    val options = vals.map { "${it.toInt()}px" } + "Custom..."
-    selectionOverlay.show("Top/Bottom Margin", options, 0, {
+    val options = vals.map { UiText.t("@0px", it.toInt()) } + UiText.t("Custom...")
+    selectionOverlay.show(UiText.t("Top/Bottom Margin"), options, 0, {
         if (it < 5) {
             editorView.setTopBottomMargin(vals[it])
             if (isSettingsGlobal) bufferManager.applyMarginsToAll()
             bufferManager.saveBuffers()
         }
-        else inputOverlay.show("Enter Top Margin (px):", bufferManager.getCurrentBuffer().topBottomMargin.toString(), { v ->
+        else inputOverlay.show(UiText.t("Enter Top Margin (px):"), bufferManager.getCurrentBuffer().topBottomMargin.toString(), { v ->
             editorView.setTopBottomMargin(v.toFloatOrNull() ?: 60f)
             if (isSettingsGlobal) bufferManager.applyMarginsToAll()
             bufferManager.saveBuffers(); showTopMarginMenu()
@@ -587,13 +589,13 @@ internal fun MainActivity.showTopMarginMenu() {
 internal fun MainActivity.showThemeSettingsMenu() {
     val buffer = bufferManager.getCurrentBuffer()
     val options = listOf(
-        "Theme Selection",
-        "Keyboard Background Theme",
-        "Day/Night Mode Settings",
-        "App Menu Theme: ${if (menuColorMode == 1) "Light" else "Dark"}",
-        "Apply Theme Globally"
+        UiText.t("Theme Selection"),
+        UiText.t("Keyboard Background Theme"),
+        UiText.t("Day/Night Mode Settings"),
+        UiText.t("App Menu Theme: @0", if (menuColorMode == 1) UiText.t("Light") else UiText.t("Dark")),
+        UiText.t("Apply Theme Globally")
     )
-    selectionOverlay.show("Theme Settings", options, 0, {
+    selectionOverlay.show(UiText.t("Theme Settings"), options, 0, {
         when(it) {
             0 -> showThemeSelectionMenu()
             1 -> {
@@ -611,11 +613,11 @@ internal fun MainActivity.showThemeSettingsMenu() {
             4 -> {
                 bufferManager.applyThemeToAll()
                 refreshActiveViews()
-                showStatusToast("Theme settings applied to all buffers")
+                showStatusToast(UiText.t("Theme settings applied to all buffers"))
                 showThemeSettingsMenu()
             }
         }
-    }, { showAppMenu(6) })
+    }, { showAppMenu(7) })
 }
 
 internal fun MainActivity.showThemeSelectionMenu() {
@@ -630,13 +632,13 @@ internal fun MainActivity.showThemeSelectionMenu() {
         themes
     }
 
-    val options = filteredThemes.map { it.name } + (if (deviceType != 2) listOf("Custom...") else emptyList())
+    val options = filteredThemes.map { if (it in baseThemes) UiText.t(it.name) else it.name } + (if (deviceType != 2) listOf(UiText.t("Custom...")) else emptyList())
     val previews = filteredThemes.map { SelectionOverlay.ThemeColors(it.textColor, it.backgroundColor) }
 
     val selectedName = themes.getOrNull(currentIdx)?.name
     val initialIdx = filteredThemes.indexOfFirst { it.name == selectedName }.coerceAtLeast(0)
 
-    selectionOverlay.show("Select Theme (${if (isDay) "Day" else "Night"})", options, initialIdx, { index ->
+    selectionOverlay.show(UiText.t("Select Theme (@0)", if (isDay) UiText.t("Day") else UiText.t("Night")), options, initialIdx, { index ->
         if (index < filteredThemes.size) {
             val themeName = filteredThemes[index].name
             val realIdx = themes.indexOfFirst { it.name == themeName }
@@ -651,7 +653,7 @@ internal fun MainActivity.showThemeSelectionMenu() {
 }
 
 internal fun MainActivity.showCustomThemeMenu() {
-    inputOverlay.show("Enter Name|TextHex|BgHex:", "MyTheme|#FFFFFF|#000000", { input ->
+    inputOverlay.show(UiText.t("Enter Name|TextHex|BgHex:"), "MyTheme|#FFFFFF|#000000", { input ->
         val pts = input.split("|")
         if (pts.size == 3) {
             try {
@@ -661,27 +663,27 @@ internal fun MainActivity.showCustomThemeMenu() {
                 themes.add(MainActivity.EditorTheme(name, tc, bc, tc))
                 saveGlobalSettings()
                 showThemeSelectionMenu()
-            } catch (e: Exception) { Toast.makeText(this, "Invalid format", Toast.LENGTH_SHORT).show() }
+            } catch (e: Exception) { Toast.makeText(this, UiText.t("Invalid format"), Toast.LENGTH_SHORT).show() }
         }
     }, { showThemeSelectionMenu() })
 }
 
 internal fun MainActivity.showDayNightSettingsMenu() {
     val options = listOf(
-        "Mode: ${when(themeMode) { 0 -> "Auto"; 1 -> "Always Day"; else -> "Always Night" }}",
-        "Day Start: $dayStartHour:${dayStartMin.toString().padStart(2, '0')}",
-        "Night Start: $nightStartHour:${nightStartMin.toString().padStart(2, '0')}",
-        "Back"
+        UiText.t("Mode: @0", when(themeMode) { 0 -> UiText.t("Auto"); 1 -> UiText.t("Always Day"); else -> UiText.t("Always Night") }),
+        UiText.t("Day Start: @1:@0", dayStartMin.toString().padStart(2, '0'), dayStartHour),
+        UiText.t("Night Start: @1:@0", nightStartMin.toString().padStart(2, '0'), nightStartHour),
+        UiText.t("Back")
     )
-    selectionOverlay.show("Day/Night Mode", options, 0, {
+    selectionOverlay.show(UiText.t("Day/Night Mode"), options, 0, {
         when(it) {
             0 -> { themeMode = (themeMode + 1) % 3; saveGlobalSettings(); applyTheme(); showDayNightSettingsMenu() }
-            1 -> inputOverlay.show("Day Start (HH:MM):", "$dayStartHour:$dayStartMin", { v ->
+            1 -> inputOverlay.show(UiText.t("Day Start (HH:MM):"), "$dayStartHour:$dayStartMin", { v ->
                 val pts = v.split(":")
                 if (pts.size == 2) { dayStartHour = pts[0].toIntOrNull() ?: 7; dayStartMin = pts[1].toIntOrNull() ?: 0 }
                 saveGlobalSettings(); applyTheme(); showDayNightSettingsMenu()
             }, { showDayNightSettingsMenu() })
-            2 -> inputOverlay.show("Night Start (HH:MM):", "$nightStartHour:$nightStartMin", { v ->
+            2 -> inputOverlay.show(UiText.t("Night Start (HH:MM):"), "$nightStartHour:$nightStartMin", { v ->
                 val pts = v.split(":")
                 if (pts.size == 2) { nightStartHour = pts[0].toIntOrNull() ?: 19; nightStartMin = pts[1].toIntOrNull() ?: 0 }
                 saveGlobalSettings(); applyTheme(); showDayNightSettingsMenu()
@@ -693,15 +695,15 @@ internal fun MainActivity.showDayNightSettingsMenu() {
 
 internal fun MainActivity.showTextDisplayMenu() {
     val options = listOf(
-        "CRLF Display",
-        "Unwrap Paragraphs",
-        "Tab Size",
-        "Page Jump Length",
-        "PDF Favorites Size: ${bufferManager.pdfFavoritesLimit}",
-        "Menus and Help...",
-        "Back"
+        UiText.t("CRLF Display"),
+        UiText.t("Unwrap Paragraphs"),
+        UiText.t("Tab Size"),
+        UiText.t("Page Jump Length"),
+        UiText.t("PDF Favorites Size: @0", bufferManager.pdfFavoritesLimit),
+        UiText.t("Menus and Help..."),
+        UiText.t("Back")
     )
-    selectionOverlay.show("Text Display", options, 0, {
+    selectionOverlay.show(UiText.t("Text Display"), options, 0, {
         when(it) {
             0 -> showCrlfDisplayMenu()
             1 -> commandDispatcher.dispatch(Command.UnwrapParagraphs)
@@ -716,14 +718,14 @@ internal fun MainActivity.showTextDisplayMenu() {
 
 internal fun MainActivity.showMenusAndHelpMenu() {
     val options = listOf(
-        "Menu Font Size",
-        "Status Bar Font Size",
-        "Startup Help Message: ${if (isStartupHelpEnabled) "ON" else "OFF"}",
-        "Startup Overview: ${if (isStartupOverviewEnabled) "ON" else "OFF"}",
-        "Help Task-Switching: ${if (isHelpTaskSwitchEnabled) "ON" else "OFF"}",
-        "Back"
+        UiText.t("Menu Font Size"),
+        UiText.t("Status Bar Font Size"),
+        UiText.t("Startup Help Message: @0", if (isStartupHelpEnabled) UiText.t("ON") else UiText.t("OFF")),
+        UiText.t("Startup Overview: @0", if (isStartupOverviewEnabled) UiText.t("ON") else UiText.t("OFF")),
+        UiText.t("Help Task-Switching: @0", if (isHelpTaskSwitchEnabled) UiText.t("ON") else UiText.t("OFF")),
+        UiText.t("Back")
     )
-    selectionOverlay.show("Menus and Help", options, 0, {
+    selectionOverlay.show(UiText.t("Menus and Help"), options, 0, {
         when(it) {
             0 -> showMenuFontSizeMenu()
             1 -> showStatusFontSizeMenu()
@@ -749,14 +751,14 @@ internal fun MainActivity.showMenusAndHelpMenu() {
 }
 
 internal fun MainActivity.showPdfFavoritesLimitMenu() {
-    val options = listOf("8", "16", "32", "64", "Back")
+    val options = listOf("8", "16", "32", "64", UiText.t("Back"))
     val currentIdx = when(bufferManager.pdfFavoritesLimit) {
         16 -> 1
         32 -> 2
         64 -> 3
         else -> 0
     }
-    selectionOverlay.show("PDF Favorites Size", options, currentIdx, { index ->
+    selectionOverlay.show(UiText.t("PDF Favorites Size"), options, currentIdx, { index ->
         val newLimit = when(index) {
             0 -> 8
             1 -> 16
@@ -777,8 +779,8 @@ internal fun MainActivity.showPdfFavoritesLimitMenu() {
 }
 
 internal fun MainActivity.showStatusFontSizeMenu() {
-    val options = listOf("Small", "Medium", "Large", "Back")
-    selectionOverlay.show("Status Bar Font Size", options, statusFontSizeMode, { index ->
+    val options = listOf(UiText.t("Small"), UiText.t("Medium"), UiText.t("Large"), UiText.t("Back"))
+    selectionOverlay.show(UiText.t("Status Bar Font Size"), options, statusFontSizeMode, { index ->
         if (index < 3) {
             statusFontSizeMode = index
             saveGlobalSettings()
@@ -791,8 +793,8 @@ internal fun MainActivity.showStatusFontSizeMenu() {
 }
 
 internal fun MainActivity.showMenuFontSizeMenu() {
-    val options = listOf("Small", "Medium", "Large", "X-Large", "Back")
-    selectionOverlay.show("Menu Font Size", options, menuFontSizeMode, { index ->
+    val options = listOf(UiText.t("Small"), UiText.t("Medium"), UiText.t("Large"), UiText.t("X-Large"), UiText.t("Back"))
+    selectionOverlay.show(UiText.t("Menu Font Size"), options, menuFontSizeMode, { index ->
         if (index < 4) {
             menuFontSizeMode = index
             saveGlobalSettings()
@@ -807,16 +809,16 @@ internal fun MainActivity.showMenuFontSizeMenu() {
 internal fun MainActivity.showPageLengthMenu() {
     val buffer = bufferManager.getCurrentBuffer()
     val vals = listOf(10, 20, 30, 40, 50)
-    val options = vals.map { "$it Lines" } + "Custom..."
+    val options = vals.map { UiText.t("@0 Lines", it) } + UiText.t("Custom...")
     val currentIdx = vals.indexOf(buffer.pageLength).let { if (it == -1) vals.size else it }
 
-    selectionOverlay.show("Page Jump Length", options, currentIdx, {
+    selectionOverlay.show(UiText.t("Page Jump Length"), options, currentIdx, {
         if (it < vals.size) {
             buffer.pageLength = vals[it]
             bufferManager.saveBuffers()
             showTextDisplayMenu()
         } else {
-            inputOverlay.show("Enter Lines per Page Jump:", buffer.pageLength.toString(), { v ->
+            inputOverlay.show(UiText.t("Enter Lines per Page Jump:"), buffer.pageLength.toString(), { v ->
                 buffer.pageLength = v.toIntOrNull()?.coerceIn(1, 200) ?: 20
                 bufferManager.saveBuffers()
                 showTextDisplayMenu()
@@ -828,13 +830,13 @@ internal fun MainActivity.showPageLengthMenu() {
 internal fun MainActivity.showTabSizeMenu() {
     val buffer = bufferManager.getCurrentBuffer()
     val vals = listOf(2, 4, 8)
-    selectionOverlay.show("Tab Size (Spaces)", listOf("2", "4", "8", "Custom..."), vals.indexOf(buffer.tabSize).let { if (it == -1) 3 else it }, {
+    selectionOverlay.show(UiText.t("Tab Size (Spaces)"), listOf("2", "4", "8", UiText.t("Custom...")), vals.indexOf(buffer.tabSize).let { if (it == -1) 3 else it }, {
         if (it < 3) {
             buffer.tabSize = vals[it]
             bufferManager.saveBuffers()
             showTextDisplayMenu()
         } else {
-            inputOverlay.show("Enter Tab Size:", buffer.tabSize.toString(), { v ->
+            inputOverlay.show(UiText.t("Enter Tab Size:"), buffer.tabSize.toString(), { v ->
                 buffer.tabSize = v.toIntOrNull()?.coerceIn(1, 16) ?: 4
                 bufferManager.saveBuffers()
                 showTextDisplayMenu()
@@ -845,8 +847,8 @@ internal fun MainActivity.showTabSizeMenu() {
 
 internal fun MainActivity.showCrlfDisplayMenu() {
     val buffer = bufferManager.getCurrentBuffer()
-    val options = listOf("None", "End of line (\u21B5)", "Paragraph mark (\u00B6)", "Return symbol (\u23CE)")
-    selectionOverlay.show("CRLF Display", options, buffer.lineEndingSymbol, { index ->
+    val options = listOf(UiText.t("None"), UiText.t("End of line (\u21B5)"), UiText.t("Paragraph mark (\u00B6)"), UiText.t("Return symbol (\u23CE)"))
+    selectionOverlay.show(UiText.t("CRLF Display"), options, buffer.lineEndingSymbol, { index ->
         buffer.lineEndingSymbol = index
         bufferManager.saveBuffers()
         editorView.invalidate()
@@ -855,27 +857,27 @@ internal fun MainActivity.showCrlfDisplayMenu() {
 }
 
 internal fun MainActivity.showKeyboardModeMenu() {
-    val options = listOf("Standard", "Vietnamese TELEX")
-    selectionOverlay.show("Keyboard Mode", options, keyboardMode.ordinal, {
+    val options = listOf(UiText.t("Standard"), UiText.t("Vietnamese TELEX"))
+    selectionOverlay.show(UiText.t("Keyboard Mode"), options, keyboardMode.ordinal, {
         commandDispatcher.dispatch(Command.SetKeyboardMode(it))
     }, { showAppMenu(4) })
 }
 
 internal fun MainActivity.showVirtualKeyboardSettingsMenu() {
     val options = listOf(
-        "Virtual keyboard ${if (isVirtualKeyboardEnabled) "OFF" else "ON"}",
-        "Predictive Text: ${if (isPredictiveModeEnabled) "ON" else "OFF"}",
-        "Show Numeric Row: ${if (bufferManager.getCurrentBuffer().showNumericRow) "ON" else "OFF"}",
-        "KB Background: ${if (bufferManager.getCurrentBuffer().keyboardThemeBg) "Theme BG" else "Theme Font"}",
-        "Keyboard Outline: ${if (bufferManager.getCurrentBuffer().showKeyBorder) "ON" else "OFF"}",
-        "Save Keyboard Size",
-        "Save Keyboard Config",
-        "Load Saved Keyboard",
-        "Apply Keyboard Setting Globally",
-        "Android keyboard (Thai / Gboard)",
-        "Back"
+        UiText.t("Virtual keyboard @0", if (isVirtualKeyboardEnabled) UiText.t("OFF") else UiText.t("ON")),
+        UiText.t("Predictive Text: @0", if (isPredictiveModeEnabled) UiText.t("ON") else UiText.t("OFF")),
+        UiText.t("Show Numeric Row: @0", if (bufferManager.getCurrentBuffer().showNumericRow) UiText.t("ON") else UiText.t("OFF")),
+        UiText.t("KB Background: @0", if (bufferManager.getCurrentBuffer().keyboardThemeBg) UiText.t("Theme BG") else UiText.t("Theme Font")),
+        UiText.t("Keyboard Outline: @0", if (bufferManager.getCurrentBuffer().showKeyBorder) UiText.t("ON") else UiText.t("OFF")),
+        UiText.t("Save Keyboard Size"),
+        UiText.t("Save Keyboard Config"),
+        UiText.t("Load Saved Keyboard"),
+        UiText.t("Apply Keyboard Setting Globally"),
+        UiText.t("Android keyboard (Thai / Gboard)"),
+        UiText.t("Back")
     )
-    selectionOverlay.show("Virtual Keyboard", options, 0, { index ->
+    selectionOverlay.show(UiText.t("Virtual Keyboard"), options, 0, { index ->
         when (index) {
             0 -> toggleVirtualKeyboard()
             1 -> {
@@ -909,11 +911,11 @@ internal fun MainActivity.showVirtualKeyboardSettingsMenu() {
                 val buffer = bufferManager.getCurrentBuffer()
                 buffer.keyboardHeight = bufferManager.keyboardHeight
                 bufferManager.saveBuffers()
-                showStatusToast("Keyboard size saved to buffer")
+                showStatusToast(UiText.t("Keyboard size saved to buffer"))
                 showVirtualKeyboardSettingsMenu()
             }
             6 -> {
-                inputOverlay.show("Enter Config Name:", "MyDevice", { name ->
+                inputOverlay.show(UiText.t("Enter Config Name:"), "MyDevice", { name ->
                     saveKeyboardConfig(name)
                     showVirtualKeyboardSettingsMenu()
                 }, { showVirtualKeyboardSettingsMenu() })
@@ -936,23 +938,23 @@ internal fun MainActivity.showVirtualKeyboardSettingsMenu() {
 
 internal fun MainActivity.showScratchpadSettingsMenu() {
     val currentFolder = workingFolderManager.currentFolder
-    val folderLabel = if (currentFolder != null) " [Folder: ${currentFolder.name}]" else " [No Working Folder Set]"
+    val folderLabel = if (currentFolder != null) UiText.t(" [Folder: @0]", currentFolder.name) else UiText.t(" [No Working Folder Set]")
     val options = listOf(
-        "Char Limit: ${bufferManager.scratchCharLimit}",
-        "Log Filename: ${bufferManager.scratchLogFilename}$folderLabel",
-        "Working Folder: ${currentFolder?.name ?: "Set Working Folder"}",
-        "Back"
+        UiText.t("Char Limit: @0", bufferManager.scratchCharLimit),
+        UiText.t("Log Filename: @0@1", bufferManager.scratchLogFilename, folderLabel),
+        UiText.t("Working Folder: @0", currentFolder?.name ?: UiText.t("Set Working Folder")),
+        UiText.t("Back")
     )
-    selectionOverlay.show("Scratchpad Settings", options, 0, {
+    selectionOverlay.show(UiText.t("Scratchpad Settings"), options, 0, {
         when(it) {
-            0 -> inputOverlay.show("Enter Char Limit:", bufferManager.scratchCharLimit.toString(), { v ->
+            0 -> inputOverlay.show(UiText.t("Enter Char Limit:"), bufferManager.scratchCharLimit.toString(), { v ->
                 bufferManager.scratchCharLimit = v.toIntOrNull() ?: 280
                 bufferManager.saveBuffers()
                 showScratchpadSettingsMenu()
             }, { showScratchpadSettingsMenu() })
             1 -> {
                 if (workingFolderManager.currentFolder == null && workingFolderManager.getFolders().isEmpty()) {
-                    selectionOverlay.show("No Working Folder Set", listOf("Link Working Folder Now", "Cancel"), 0, { sel ->
+                    selectionOverlay.show(UiText.t("No Working Folder Set"), listOf(UiText.t("Link Working Folder Now"), UiText.t("Cancel")), 0, { sel ->
                         if (sel == 0) {
                             linkWorkingFolderLauncher.launch(null)
                         } else {
@@ -960,7 +962,7 @@ internal fun MainActivity.showScratchpadSettingsMenu() {
                         }
                     }, { showScratchpadSettingsMenu() })
                 } else {
-                    inputOverlay.show("Enter Log Filename:", bufferManager.scratchLogFilename, { v ->
+                    inputOverlay.show(UiText.t("Enter Log Filename:"), bufferManager.scratchLogFilename, { v ->
                         if (v.isNotBlank()) {
                             bufferManager.scratchLogFilename = v.trim()
                             bufferManager.saveBuffers()
@@ -984,19 +986,19 @@ internal fun MainActivity.showScratchpadSettingsMenu() {
 internal fun MainActivity.showCursorMenu() {
     val buffer = bufferManager.getCurrentBuffer()
     val options = listOf(
-        "Style: ${buffer.cursorSettings.style.name.replace("_", " ")}",
-        "Cursor Color",
-        "Blink on Shortcut: ${if (buffer.cursorSettings.blinkOnShortcut) "ON" else "OFF"}",
-        "Cursor Blink Always: ${if (buffer.cursorSettings.blinkAlways) "ON" else "OFF"}",
-        "Blink Interval: ${buffer.cursorSettings.blinkIntervalMs}ms",
-        "Locator Blink Duration: ${buffer.cursorSettings.locatorBlinkDurationMs / 1000}s",
-        "Virtual Input (Supernote Fix): ${if (buffer.useVirtualInput) "ON" else "OFF"}",
-        "Auto Typewriter (Large Files): ${if (buffer.autoTypewriterOnLargeFiles) "ON" else "OFF"}",
-        "Apply Cursor Settings Globally",
-        "Back"
+        UiText.t("Style: @0", UiText.t(buffer.cursorSettings.style.name.replace("_", " "))),
+        UiText.t("Cursor Color"),
+        UiText.t("Blink on Shortcut: @0", if (buffer.cursorSettings.blinkOnShortcut) UiText.t("ON") else UiText.t("OFF")),
+        UiText.t("Cursor Blink Always: @0", if (buffer.cursorSettings.blinkAlways) UiText.t("ON") else UiText.t("OFF")),
+        UiText.t("Blink Interval: @0ms", buffer.cursorSettings.blinkIntervalMs),
+        UiText.t("Locator Blink Duration: @0s", buffer.cursorSettings.locatorBlinkDurationMs / 1000),
+        UiText.t("Virtual Input (Supernote Fix): @0", if (buffer.useVirtualInput) UiText.t("ON") else UiText.t("OFF")),
+        UiText.t("Auto Typewriter (Large Files): @0", if (buffer.autoTypewriterOnLargeFiles) UiText.t("ON") else UiText.t("OFF")),
+        UiText.t("Apply Cursor Settings Globally"),
+        UiText.t("Back")
     )
     val styles = listOf(buffer.cursorSettings.style, null, null, null, null, null, null, null, null, null)
-    selectionOverlay.show("Cursor Settings", options, 0, { index ->
+    selectionOverlay.show(UiText.t("Cursor Settings"), options, 0, { index ->
         when (index) {
             0 -> showCursorStyleMenu()
             1 -> showCursorColorMenu()
@@ -1030,7 +1032,7 @@ internal fun MainActivity.showCursorMenu() {
             }
             8 -> {
                 bufferManager.applyCursorToAll()
-                showStatusToast("Cursor settings applied to all buffers")
+                showStatusToast(UiText.t("Cursor settings applied to all buffers"))
                 showCursorMenu()
             }
             9 -> showAppMenu(7)
@@ -1041,15 +1043,15 @@ internal fun MainActivity.showCursorMenu() {
 internal fun MainActivity.showCursorColorMenu() {
     val buffer = bufferManager.getCurrentBuffer()
     val options = listOf(
-        "Use Theme Font Color",
-        "Solarized Yellow",
-        "Solarized Orange",
-        "Solarized Red",
-        "Solarized Magenta",
-        "Solarized Blue",
-        "Solarized Green",
-        "Custom RGB...",
-        "Back"
+        UiText.t("Use Theme Font Color"),
+        UiText.t("Solarized Yellow"),
+        UiText.t("Solarized Orange"),
+        UiText.t("Solarized Red"),
+        UiText.t("Solarized Magenta"),
+        UiText.t("Solarized Blue"),
+        UiText.t("Solarized Green"),
+        UiText.t("Custom RGB..."),
+        UiText.t("Back")
     )
 
     val solarized = listOf(
@@ -1066,7 +1068,7 @@ internal fun MainActivity.showCursorColorMenu() {
     solarized.forEach { previews.add(SelectionOverlay.ThemeColors(it, Color.TRANSPARENT)) }
     previews.add(SelectionOverlay.ThemeColors(Color.WHITE, Color.TRANSPARENT)) // Custom placeholder
 
-    selectionOverlay.show("Cursor Color", options, 0, { index ->
+    selectionOverlay.show(UiText.t("Cursor Color"), options, 0, { index ->
         when (index) {
             0 -> {
                 buffer.cursorColor = null
@@ -1081,7 +1083,7 @@ internal fun MainActivity.showCursorColorMenu() {
                 showCursorColorMenu()
             }
             7 -> {
-                inputOverlay.show("Enter RGB (e.g. 0,255,0):", "0,255,0", { rgb ->
+                inputOverlay.show(UiText.t("Enter RGB (e.g. 0,255,0):"), "0,255,0", { rgb ->
                     try {
                         val pts = rgb.split(",").map { it.trim().toInt().coerceIn(0, 255) }
                         if (pts.size == 3) {
@@ -1091,7 +1093,7 @@ internal fun MainActivity.showCursorColorMenu() {
                         }
                         showCursorColorMenu()
                     } catch (e: Exception) {
-                        showStatusToast("Invalid RGB format")
+                        showStatusToast(UiText.t("Invalid RGB format"))
                         showCursorColorMenu()
                     }
                 }, { showCursorColorMenu() })
@@ -1103,11 +1105,11 @@ internal fun MainActivity.showCursorColorMenu() {
 
 internal fun MainActivity.showCursorLocatorDurationMenu() {
     val buffer = bufferManager.getCurrentBuffer()
-    val options = listOf("1s", "2s", "3s", "5s", "10s", "Custom...")
+    val options = listOf("1s", "2s", "3s", "5s", "10s", UiText.t("Custom..."))
     val vals = listOf(1000L, 2000L, 3000L, 5000L, 10000L)
-    selectionOverlay.show("Locator Duration", options, vals.indexOf(buffer.cursorSettings.locatorBlinkDurationMs).coerceAtLeast(0), {
+    selectionOverlay.show(UiText.t("Locator Duration"), options, vals.indexOf(buffer.cursorSettings.locatorBlinkDurationMs).coerceAtLeast(0), {
         if (it < 5) { buffer.cursorSettings.locatorBlinkDurationMs = vals[it]; bufferManager.saveBuffers(); showCursorMenu() }
-        else inputOverlay.show("Enter Duration (ms):", buffer.cursorSettings.locatorBlinkDurationMs.toString(), { v ->
+        else inputOverlay.show(UiText.t("Enter Duration (ms):"), buffer.cursorSettings.locatorBlinkDurationMs.toString(), { v ->
             buffer.cursorSettings.locatorBlinkDurationMs = v.toLongOrNull() ?: 3000L
             bufferManager.saveBuffers(); showCursorMenu()
         }, { showCursorMenu() })
@@ -1118,16 +1120,16 @@ internal fun MainActivity.showTypewriterModeMenu() {
     val buffer = bufferManager.getCurrentBuffer()
     val settings = buffer.cursorSettings.typewriter
     val options = listOf(
-        "Typewriter Active: ${if (settings.isEnabled) "ON" else "OFF"}",
-        "Stationary Cursor: ${if (settings.isFixed) "ON" else "OFF"}",
-        "Position: ${settings.anchor.name}",
-        "Type Guide Graphic: ${if (settings.showGuide) "ON" else "OFF"}",
-        "Terminal Mode: ${if (settings.isTerminalMode) "ON" else "OFF"}",
-        "Char Delay: ${settings.charDelayMs}ms",
-        "CRLF Delay: ${settings.crlfDelayMs}ms",
-        "Back"
+        UiText.t("Typewriter Active: @0", if (settings.isEnabled) UiText.t("ON") else UiText.t("OFF")),
+        UiText.t("Stationary Cursor: @0", if (settings.isFixed) UiText.t("ON") else UiText.t("OFF")),
+        UiText.t("Position: @0", UiText.t(settings.anchor.name)),
+        UiText.t("Type Guide Graphic: @0", if (settings.showGuide) UiText.t("ON") else UiText.t("OFF")),
+        UiText.t("Terminal Mode: @0", if (settings.isTerminalMode) UiText.t("ON") else UiText.t("OFF")),
+        UiText.t("Char Delay: @0ms", settings.charDelayMs),
+        UiText.t("CRLF Delay: @0ms", settings.crlfDelayMs),
+        UiText.t("Back")
     )
-    selectionOverlay.show("Typewriter Mode", options, 0, {
+    selectionOverlay.show(UiText.t("Typewriter Mode"), options, 0, {
         when(it) {
             0 -> {
                 settings.isEnabled = !settings.isEnabled
@@ -1175,11 +1177,11 @@ internal fun MainActivity.showTypewriterModeMenu() {
 internal fun MainActivity.showTypewriterCrlfDelayMenu() {
     val buffer = bufferManager.getCurrentBuffer()
     val settings = buffer.cursorSettings.typewriter
-    val options = listOf("0ms", "25ms", "50ms", "75ms", "100ms", "125ms", "150ms", "175ms", "200ms", "Back")
+    val options = listOf("0ms", "25ms", "50ms", "75ms", "100ms", "125ms", "150ms", "175ms", "200ms", UiText.t("Back"))
     val values = listOf(0L, 25L, 50L, 75L, 100L, 125L, 150L, 175L, 200L)
     val currentIdx = values.indexOf(settings.crlfDelayMs).coerceAtLeast(0)
 
-    selectionOverlay.show("Typewriter CRLF Delay", options, currentIdx, { index ->
+    selectionOverlay.show(UiText.t("Typewriter CRLF Delay"), options, currentIdx, { index ->
         if (index < values.size) {
             val newDelay = values[index]
             for (b in bufferManager.getAllBuffers()) {
@@ -1196,11 +1198,11 @@ internal fun MainActivity.showTypewriterCrlfDelayMenu() {
 internal fun MainActivity.showTypewriterDelayMenu() {
     val buffer = bufferManager.getCurrentBuffer()
     val settings = buffer.cursorSettings.typewriter
-    val options = listOf("0ms", "25ms", "50ms", "75ms", "100ms", "125ms", "150ms", "175ms", "200ms", "Back")
+    val options = listOf("0ms", "25ms", "50ms", "75ms", "100ms", "125ms", "150ms", "175ms", "200ms", UiText.t("Back"))
     val values = listOf(0L, 25L, 50L, 75L, 100L, 125L, 150L, 175L, 200L)
     val currentIdx = values.indexOf(settings.charDelayMs).coerceAtLeast(0)
 
-    selectionOverlay.show("Typewriter Char Delay", options, currentIdx, { index ->
+    selectionOverlay.show(UiText.t("Typewriter Char Delay"), options, currentIdx, { index ->
         if (index < values.size) {
             val newDelay = values[index]
             for (b in bufferManager.getAllBuffers()) {
@@ -1216,8 +1218,8 @@ internal fun MainActivity.showTypewriterDelayMenu() {
 
 internal fun MainActivity.showTypewriterPositionMenu() {
     val settings = bufferManager.getCurrentBuffer().cursorSettings.typewriter
-    val options = listOf("Center", "Bottom", "Back")
-    selectionOverlay.show("Typewriter Position", options, settings.anchor.ordinal, {
+    val options = listOf(UiText.t("Center"), UiText.t("Bottom"), UiText.t("Back"))
+    selectionOverlay.show(UiText.t("Typewriter Position"), options, settings.anchor.ordinal, {
         when(it) {
             0 -> {
                 for (b in bufferManager.getAllBuffers()) {
@@ -1245,8 +1247,8 @@ internal fun MainActivity.showTypewriterPositionMenu() {
 internal fun MainActivity.showCursorStyleMenu() {
     val buffer = bufferManager.getCurrentBuffer()
     val styles = com.example.doswriter.model.EditorBuffer.CursorStyle.values().toList()
-    val options = styles.map { it.name.replace("_", " ") }
-    selectionOverlay.show("Cursor Style", options, buffer.cursorSettings.style.ordinal, {
+    val options = styles.map { UiText.t(it.name.replace("_", " ")) }
+    selectionOverlay.show(UiText.t("Cursor Style"), options, buffer.cursorSettings.style.ordinal, {
         buffer.cursorSettings.style = styles[it]
         bufferManager.saveBuffers(); editorView.invalidate(); showCursorMenu()
     }, { showCursorMenu() }, cursorStyles = styles)
@@ -1254,11 +1256,11 @@ internal fun MainActivity.showCursorStyleMenu() {
 
 internal fun MainActivity.showCursorIntervalMenu() {
     val buffer = bufferManager.getCurrentBuffer()
-    val options = listOf("200ms", "300ms", "500ms", "800ms", "1000ms", "Custom...")
+    val options = listOf("200ms", "300ms", "500ms", "800ms", "1000ms", UiText.t("Custom..."))
     val vals = listOf(200L, 300L, 500L, 800L, 1000L)
-    selectionOverlay.show("Blink Interval", options, vals.indexOf(buffer.cursorSettings.blinkIntervalMs).coerceAtLeast(0), {
+    selectionOverlay.show(UiText.t("Blink Interval"), options, vals.indexOf(buffer.cursorSettings.blinkIntervalMs).coerceAtLeast(0), {
         if (it < 5) { buffer.cursorSettings.blinkIntervalMs = vals[it]; bufferManager.saveBuffers(); showCursorMenu() }
-        else inputOverlay.show("Enter Interval (ms):", buffer.cursorSettings.blinkIntervalMs.toString(), { v ->
+        else inputOverlay.show(UiText.t("Enter Interval (ms):"), buffer.cursorSettings.blinkIntervalMs.toString(), { v ->
             buffer.cursorSettings.blinkIntervalMs = v.toLongOrNull() ?: 500L
             bufferManager.saveBuffers(); showCursorMenu()
         }, { showCursorMenu() })
@@ -1269,29 +1271,29 @@ internal fun MainActivity.showSyncMenu() {
     val connected = syncManager.isConnected()
     val currentSyncPath = bufferManager.getCurrentBuffer().syncFilePath
     val options = mutableListOf<String>()
-    options.add("1. ${if (connected) "Disconnect" else "Connect"}")
-    options.add("2. Host IP: ${bufferManager.syncHost}")
-    options.add("3. Port: ${bufferManager.syncPort}")
-    options.add("4. Token: ${if (bufferManager.syncToken.isEmpty()) "(none)" else "****"}")
-    options.add("5. Auto-Push: ${if (bufferManager.isAutoSyncEnabled) "ON" else "OFF"}")
-    options.add("6. Timeout: ${bufferManager.autoSyncIntervalMins} min")
+    options.add("1. ${if (connected) UiText.t("Disconnect") else UiText.t("Connect")}")
+    options.add(UiText.t("2. Host IP: @0", bufferManager.syncHost))
+    options.add(UiText.t("3. Port: @0", bufferManager.syncPort))
+    options.add(UiText.t("4. Token: @0", if (bufferManager.syncToken.isEmpty()) UiText.t("(none)") else "****"))
+    options.add(UiText.t("5. Auto-Push: @0", if (bufferManager.isAutoSyncEnabled) UiText.t("ON") else UiText.t("OFF")))
+    options.add(UiText.t("6. Timeout: @0 min", bufferManager.autoSyncIntervalMins))
 
     if (connected) {
-        options.add("7. Sync with Remote File...")
-        options.add("8. Save Buffer to Remote Host...")
-        if (currentSyncPath != null) options.add("9. Manual Push Update")
-        options.add("10. Transfer Local File to Remote Host")
+        options.add(UiText.t("7. Sync with Remote File..."))
+        options.add(UiText.t("8. Save Buffer to Remote Host..."))
+        if (currentSyncPath != null) options.add(UiText.t("9. Manual Push Update"))
+        options.add(UiText.t("10. Transfer Local File to Remote Host"))
     }
 
-    selectionOverlay.show("Desktop Sync", options, 0, { index ->
+    selectionOverlay.show(UiText.t("Desktop Sync"), options, 0, { index ->
         val selectedOption = options[index]
         when {
             selectedOption.startsWith("1.") -> { if (connected) syncManager.disconnect() else syncManager.connect(); showSyncMenu() }
-            selectedOption.startsWith("2.") -> inputOverlay.show("Enter Host IP:", bufferManager.syncHost, { v -> bufferManager.syncHost = v; bufferManager.saveBuffers(); showSyncMenu() }, { showSyncMenu() })
-            selectedOption.startsWith("3.") -> inputOverlay.show("Enter Port:", bufferManager.syncPort.toString(), { v -> bufferManager.syncPort = v.toIntOrNull() ?: 12345; bufferManager.saveBuffers(); showSyncMenu() }, { showSyncMenu() })
-            selectedOption.startsWith("4.") -> inputOverlay.show("Enter Token:", "", { v -> bufferManager.syncToken = v; bufferManager.saveBuffers(); showSyncMenu() }, { showSyncMenu() })
+            selectedOption.startsWith("2.") -> inputOverlay.show(UiText.t("Enter Host IP:"), bufferManager.syncHost, { v -> bufferManager.syncHost = v; bufferManager.saveBuffers(); showSyncMenu() }, { showSyncMenu() })
+            selectedOption.startsWith("3.") -> inputOverlay.show(UiText.t("Enter Port:"), bufferManager.syncPort.toString(), { v -> bufferManager.syncPort = v.toIntOrNull() ?: 12345; bufferManager.saveBuffers(); showSyncMenu() }, { showSyncMenu() })
+            selectedOption.startsWith("4.") -> inputOverlay.show(UiText.t("Enter Token:"), "", { v -> bufferManager.syncToken = v; bufferManager.saveBuffers(); showSyncMenu() }, { showSyncMenu() })
             selectedOption.startsWith("5.") -> { bufferManager.isAutoSyncEnabled = !bufferManager.isAutoSyncEnabled; bufferManager.saveBuffers(); showSyncMenu() }
-            selectedOption.startsWith("6.") -> inputOverlay.show("Auto-Push Timeout (1-30 min):", bufferManager.autoSyncIntervalMins.toString(), { v ->
+            selectedOption.startsWith("6.") -> inputOverlay.show(UiText.t("Auto-Push Timeout (1-30 min):"), bufferManager.autoSyncIntervalMins.toString(), { v ->
                 bufferManager.autoSyncIntervalMins = v.toIntOrNull()?.coerceIn(1, 30) ?: 1
                 bufferManager.saveBuffers(); showSyncMenu()
             }, { showSyncMenu() })
@@ -1302,7 +1304,7 @@ internal fun MainActivity.showSyncMenu() {
                         if (ext in listOf("txt", "md", "html", "css", "json", "xml", "epol", "csv", "log") || ext.isEmpty() || !path.contains(".")) {
                             syncManager.openRemoteFile(path)
                         } else {
-                            Toast.makeText(this, "Remote Sync supports text files only", Toast.LENGTH_LONG).show()
+                            Toast.makeText(this, UiText.t("Remote Sync supports text files only"), Toast.LENGTH_LONG).show()
                             showSyncMenu()
                         }
                     }
@@ -1312,7 +1314,7 @@ internal fun MainActivity.showSyncMenu() {
                 if (connected) {
                     val buffer = bufferManager.getCurrentBuffer()
                     val defaultName = buffer.syncFilePath ?: (buffer.fileName ?: "new_file.txt")
-                    inputOverlay.show("Remote Filename:", defaultName, { name ->
+                    inputOverlay.show(UiText.t("Remote Filename:"), defaultName, { name ->
                         val ext = name.substringAfterLast(".", "").lowercase()
                         if (ext in listOf("txt", "md", "html", "css", "json", "xml", "epol", "csv", "log") || ext.isEmpty() || !name.contains(".")) {
                             syncManager.saveRemoteFile(name, buffer.getCleanText())
@@ -1321,7 +1323,7 @@ internal fun MainActivity.showSyncMenu() {
                             recentFileManager.addFile(name, name.substringAfterLast("/"), true)
                             buffer.markClean(); bufferManager.saveBuffers(); updateStatus(); showSyncMenu()
                         } else {
-                            Toast.makeText(this, "Remote Sync supports text files only", Toast.LENGTH_LONG).show()
+                            Toast.makeText(this, UiText.t("Remote Sync supports text files only"), Toast.LENGTH_LONG).show()
                             showSyncMenu()
                         }
                     }, { showSyncMenu() })
@@ -1333,7 +1335,7 @@ internal fun MainActivity.showSyncMenu() {
                     val path = buffer.syncFilePath
                     if (path != null) {
                         syncManager.saveRemoteFile(path, buffer.getCleanText())
-                        buffer.markClean(); updateStatus(); showStatusToast("Pushing update...")
+                        buffer.markClean(); updateStatus(); showStatusToast(UiText.t("Pushing update..."))
                     }
                 }
             }
@@ -1344,28 +1346,28 @@ internal fun MainActivity.showSyncMenu() {
 
 internal fun MainActivity.showHardwareMenu() {
     val buffer = bufferManager.getCurrentBuffer()
-    val displayTypeLabel = when(deviceType) { 0 -> "Backlit LCD/OLED"; 1 -> "Color E-Ink"; 2 -> "Monochrome E-Ink"; else -> "Not Set" }
-    val manufacturerLabel = when(hardwareManufacturer) { 0 -> "Auto Detect"; 1 -> "BOOX (Onyx)"; 2 -> "Bigme"; 3 -> "Supernote"; else -> "Other" }
-    val profileLabel = when(buffer.deviceProfile) { 0 -> "Phone"; 1 -> "Tablet"; 2 -> "Custom (E-ink)"; else -> "Phone" }
+    val displayTypeLabel = when(deviceType) { 0 -> UiText.t("Backlit LCD/OLED"); 1 -> UiText.t("Color E-Ink"); 2 -> UiText.t("Monochrome E-Ink"); else -> UiText.t("Not Set") }
+    val manufacturerLabel = when(hardwareManufacturer) { 0 -> UiText.t("Auto Detect"); 1 -> "BOOX (Onyx)"; 2 -> "Bigme"; 3 -> "Supernote"; else -> UiText.t("Other") }
+    val profileLabel = when(buffer.deviceProfile) { 0 -> UiText.t("Phone"); 1 -> UiText.t("Tablet"); 2 -> UiText.t("Custom (E-ink)"); else -> UiText.t("Phone") }
     
     val options = listOf(
-        "Display Type: $displayTypeLabel",
-        "Manufacturer: $manufacturerLabel",
-        "Device Screen Profile: $profileLabel",
-        "Active Provider: ${hardwareProvider.getProviderName()}",
-        "Suppress System Clipboard: ${if (isSystemClipboardSuppressed) "ON" else "OFF"}",
-        "Set Device Wallpaper",
-        "Test Hardware",
-        "Re-run Auto-Detection",
-        "Back"
+        UiText.t("Display Type: @0", displayTypeLabel),
+        UiText.t("Manufacturer: @0", manufacturerLabel),
+        UiText.t("Device Screen Profile: @0", profileLabel),
+        UiText.t("Active Provider: @0", hardwareProvider.getProviderName()),
+        UiText.t("Suppress System Clipboard: @0", if (isSystemClipboardSuppressed) UiText.t("ON") else UiText.t("OFF")),
+        UiText.t("Set Device Wallpaper"),
+        UiText.t("Test Hardware"),
+        UiText.t("Re-run Auto-Detection"),
+        UiText.t("Back")
     )
-    selectionOverlay.show("Hardware Settings", options, 0, {
+    selectionOverlay.show(UiText.t("Hardware Settings"), options, 0, {
         when(it) {
             0 -> showDisplayTypeMenu()
             1 -> showManufacturerMenu()
             2 -> showDeviceProfileMenu()
             3 -> if (hardwareProvider.getCapabilities().hasRefreshModes) showRefreshModeMenu()
-            4 -> { isSystemClipboardSuppressed = !isSystemClipboardSuppressed; saveGlobalSettings(); showHardwareMenu(); showStatusToast("System Clipboard Suppression: ${if (isSystemClipboardSuppressed) "ON" else "OFF"}") }
+            4 -> { isSystemClipboardSuppressed = !isSystemClipboardSuppressed; saveGlobalSettings(); showHardwareMenu(); showStatusToast(UiText.t("System Clipboard Suppression: @0", if (isSystemClipboardSuppressed) UiText.t("ON") else UiText.t("OFF"))) }
             5 -> showWallpaperMenu()
             6 -> showHardwareTest()
             7 -> wizardStep1DisplayType()
@@ -1375,9 +1377,9 @@ internal fun MainActivity.showHardwareMenu() {
 }
 
 internal fun MainActivity.showDeviceProfileMenu() {
-    val options = listOf("Phone", "Tablet", "Custom (E-ink)", "Back")
+    val options = listOf(UiText.t("Phone"), UiText.t("Tablet"), UiText.t("Custom (E-ink)"), UiText.t("Back"))
     val currentIdx = bufferManager.getCurrentBuffer().deviceProfile
-    selectionOverlay.show("Select Device Screen Profile", options, currentIdx, { index ->
+    selectionOverlay.show(UiText.t("Select Device Screen Profile"), options, currentIdx, { index ->
         if (index < 3) {
             val buffer = bufferManager.getCurrentBuffer()
             buffer.deviceProfile = index
@@ -1396,8 +1398,8 @@ internal fun MainActivity.showDeviceProfileMenu() {
 }
 
 internal fun MainActivity.showRefreshModeMenu() {
-    val options = listOf("Normal", "Regal (HD)", "A2 (Fast)", "X-Mode (Video)", "Back")
-    selectionOverlay.show("Refresh Mode", options, 0, {
+    val options = listOf(UiText.t("Normal"), UiText.t("Regal (HD)"), UiText.t("A2 (Fast)"), UiText.t("X-Mode (Video)"), UiText.t("Back"))
+    selectionOverlay.show(UiText.t("Refresh Mode"), options, 0, {
         if (it < 4) {
             val modes = listOf(com.example.doswriter.logic.hal.RefreshMode.NORMAL, com.example.doswriter.logic.hal.RefreshMode.REGAL, com.example.doswriter.logic.hal.RefreshMode.A2, com.example.doswriter.logic.hal.RefreshMode.XMODE)
             hardwareProvider.setRefreshMode(modes[it], this); showHardwareMenu()
@@ -1406,16 +1408,16 @@ internal fun MainActivity.showRefreshModeMenu() {
 }
 
 internal fun MainActivity.showDisplayTypeMenu() {
-    val options = listOf("Backlit LCD/OLED", "Color E-Ink", "Monochrome E-Ink", "Back")
-    selectionOverlay.show("Select Display Type", options, deviceType.coerceAtLeast(0), {
+    val options = listOf(UiText.t("Backlit LCD/OLED"), UiText.t("Color E-Ink"), UiText.t("Monochrome E-Ink"), UiText.t("Back"))
+    selectionOverlay.show(UiText.t("Select Display Type"), options, deviceType.coerceAtLeast(0), {
         if (it < 3) { deviceType = it; saveGlobalSettings(); showHardwareMenu() }
         else showHardwareMenu()
     }, { showHardwareMenu() })
 }
 
 internal fun MainActivity.showManufacturerMenu() {
-    val options = listOf("Auto Detect", "BOOX (Onyx)", "Bigme", "Supernote", "Other", "Back")
-    selectionOverlay.show("Select Manufacturer", options, hardwareManufacturer, {
+    val options = listOf(UiText.t("Auto Detect"), "BOOX (Onyx)", "Bigme", "Supernote", UiText.t("Other"), UiText.t("Back"))
+    selectionOverlay.show(UiText.t("Select Manufacturer"), options, hardwareManufacturer, {
         if (it < 5) { hardwareManufacturer = it; saveGlobalSettings(); showHardwareMenu() }
         else showHardwareMenu()
     }, { showHardwareMenu() })
@@ -1424,43 +1426,43 @@ internal fun MainActivity.showManufacturerMenu() {
 internal fun MainActivity.showHardwareTest() {
     val info = com.example.doswriter.logic.DeviceProfiler(this).getDeviceInfo()
     val details = listOf(
-        "Manufacturer: ${info.manufacturer}",
-        "Model: ${info.model}",
+        UiText.t("Manufacturer: @0", info.manufacturer),
+        UiText.t("Model: @0", info.model),
         "Android: ${info.apiLevel}",
-        "--- Provider ---",
+        UiText.t("--- Provider ---"),
         hardwareProvider.getDiagnosticInfo(),
-        "--- Capabilities ---",
-        "Frontlight: ${if (hardwareProvider.getCapabilities().hasFrontlight) "YES" else "NO"}",
-        "Warm Light: ${if (hardwareProvider.getCapabilities().hasWarmLight) "YES" else "NO"}",
-        "Refresh Modes: ${if (hardwareProvider.getCapabilities().hasRefreshModes) "YES" else "NO"}",
-        "Full Refresh: ${if (hardwareProvider.getCapabilities().hasFullRefresh) "YES" else "NO"}",
-        "Back"
+        UiText.t("--- Capabilities ---"),
+        UiText.t("Frontlight: @0", if (hardwareProvider.getCapabilities().hasFrontlight) UiText.t("YES") else UiText.t("NO")),
+        UiText.t("Warm Light: @0", if (hardwareProvider.getCapabilities().hasWarmLight) UiText.t("YES") else UiText.t("NO")),
+        UiText.t("Refresh Modes: @0", if (hardwareProvider.getCapabilities().hasRefreshModes) UiText.t("YES") else UiText.t("NO")),
+        UiText.t("Full Refresh: @0", if (hardwareProvider.getCapabilities().hasFullRefresh) UiText.t("YES") else UiText.t("NO")),
+        UiText.t("Back")
     )
-    selectionOverlay.show("Hardware Test", details, details.size - 1, { showHardwareMenu() }, { showHardwareMenu() })
+    selectionOverlay.show(UiText.t("Hardware Test"), details, details.size - 1, { showHardwareMenu() }, { showHardwareMenu() })
 }
 
 internal fun MainActivity.showWallpaperMenu() {
-    val options = listOf("Solid Black", "Solid White", "Warm Wheat", "Muted Gray", "Back")
+    val options = listOf(UiText.t("Solid Black"), UiText.t("Solid White"), UiText.t("Warm Wheat"), UiText.t("Muted Gray"), UiText.t("Back"))
     val colors = listOf(android.graphics.Color.BLACK, android.graphics.Color.WHITE, android.graphics.Color.rgb(245, 222, 179), android.graphics.Color.rgb(60, 60, 60))
-    selectionOverlay.show("Set Device Wallpaper", options, 0, {
+    selectionOverlay.show(UiText.t("Set Device Wallpaper"), options, 0, {
         if (it < 4) {
             try {
                 val wpManager = android.app.WallpaperManager.getInstance(this)
                 val bitmap = android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
                 bitmap.setPixel(0, 0, colors[it])
-                wpManager.setBitmap(bitmap); showStatusToast("Wallpaper updated")
-            } catch (e: Exception) { Toast.makeText(this, "Permission required", Toast.LENGTH_SHORT).show() }
+                wpManager.setBitmap(bitmap); showStatusToast(UiText.t("Wallpaper updated"))
+            } catch (e: Exception) { Toast.makeText(this, UiText.t("Permission required"), Toast.LENGTH_SHORT).show() }
         }
         showAppMenu(5)
-    }, { showAppMenu(6) })
+    }, { showAppMenu(7) })
 }
 
 internal fun MainActivity.showImageSettingsMenu() {
-    val options = listOf("Link Local Folder", "Slideshow Interval", "Manage Linked Folders", "Buffer Thumbnails", "Back")
-    selectionOverlay.show("Image Settings", options, 0, {
+    val options = listOf(UiText.t("Link Local Folder"), UiText.t("Slideshow Interval"), UiText.t("Manage Linked Folders"), UiText.t("Buffer Thumbnails"), UiText.t("Back"))
+    selectionOverlay.show(UiText.t("Image Settings"), options, 0, {
         when(it) {
             0 -> openFolderLauncher.launch(null)
-            1 -> inputOverlay.show("Slideshow Interval (sec):", imageFolderManager.slideshowIntervalSec.toString(), { v ->
+            1 -> inputOverlay.show(UiText.t("Slideshow Interval (sec):"), imageFolderManager.slideshowIntervalSec.toString(), { v ->
                 imageFolderManager.slideshowIntervalSec = v.toIntOrNull()?.coerceIn(1, 3600) ?: 5
                 imageFolderManager.saveFolders(); showImageSettingsMenu()
             }, { showImageSettingsMenu() })
@@ -1473,15 +1475,15 @@ internal fun MainActivity.showImageSettingsMenu() {
 
 internal fun MainActivity.showBufferThumbnailsSettingsMenu() {
     val options = listOf(
-        "Set Thumbnail Images",
-        "Set Global Image",
-        "Thumbnail Text",
-        "Thumbnail Text Color: ${when(bufferManager.thumbnailTextColorMode) { 1 -> "Dark"; 2 -> "Light"; else -> "Auto" }}",
-        "Use Theme Colors: ${if (bufferManager.useThemeColorsForThumbnail) "ON" else "OFF"}",
-        "Overlay Text on Image: ${if (bufferManager.overlayTextOnImage) "ON" else "OFF"}",
-        "Back"
+        UiText.t("Set Thumbnail Images"),
+        UiText.t("Set Global Image"),
+        UiText.t("Thumbnail Text"),
+        UiText.t("Thumbnail Text Color: @0", when(bufferManager.thumbnailTextColorMode) { 1 -> UiText.t("Dark"); 2 -> UiText.t("Light"); else -> UiText.t("Auto") }),
+        UiText.t("Use Theme Colors: @0", if (bufferManager.useThemeColorsForThumbnail) UiText.t("ON") else UiText.t("OFF")),
+        UiText.t("Overlay Text on Image: @0", if (bufferManager.overlayTextOnImage) UiText.t("ON") else UiText.t("OFF")),
+        UiText.t("Back")
     )
-    selectionOverlay.show("Buffer Thumbnails", options, 0, {
+    selectionOverlay.show(UiText.t("Buffer Thumbnails"), options, 0, {
         when(it) {
             0 -> showSetBufferThumbnailsMenu()
             1 -> showSetGlobalThumbnailMenu()
@@ -1508,11 +1510,11 @@ internal fun MainActivity.showBufferThumbnailsSettingsMenu() {
 
 internal fun MainActivity.showThumbnailTextMenu() {
     val options = listOf(
-        "Use Filename: ${if (bufferManager.useFilenameForThumbnailText) "ON" else "OFF"}",
-        "Define Thumbnail Text",
-        "Back"
+        UiText.t("Use Filename: @0", if (bufferManager.useFilenameForThumbnailText) UiText.t("ON") else UiText.t("OFF")),
+        UiText.t("Define Thumbnail Text"),
+        UiText.t("Back")
     )
-    selectionOverlay.show("Thumbnail Text", options, 0, {
+    selectionOverlay.show(UiText.t("Thumbnail Text"), options, 0, {
         when(it) {
             0 -> {
                 bufferManager.useFilenameForThumbnailText = !bufferManager.useFilenameForThumbnailText
@@ -1528,15 +1530,15 @@ internal fun MainActivity.showThumbnailTextMenu() {
 internal fun MainActivity.showSetGlobalThumbnailMenu() {
     val isSet = bufferManager.globalThumbnailUri != null
     val options = if (isSet) {
-        listOf("Replace Global Image", "Remove Global Image", "Back")
+        listOf(UiText.t("Replace Global Image"), UiText.t("Remove Global Image"), UiText.t("Back"))
     } else {
-        listOf("Link Global Image", "Back")
+        listOf(UiText.t("Link Global Image"), UiText.t("Back"))
     }
     
     val title = if (isSet) {
-        "Global: [${getFileName(Uri.parse(bufferManager.globalThumbnailUri!!))}]"
+        UiText.t("Global: [@0]", getFileName(Uri.parse(bufferManager.globalThumbnailUri!!)))
     } else {
-        "Set Global Image"
+        UiText.t("Set Global Image")
     }
 
     selectionOverlay.show(title, options, 0, { index ->
@@ -1578,14 +1580,14 @@ internal fun MainActivity.showSetGlobalThumbnailMenu() {
 internal fun MainActivity.showDefineThumbnailTextMenu() {
     val options = (0 until 8).map { i ->
         val b = bufferManager.getBufferAt(i)
-        val text = b.thumbnailText ?: "[None]"
+        val text = b.thumbnailText ?: UiText.t("[None]")
         "B${i + 1}: $text"
-    } + "Back"
+    } + UiText.t("Back")
 
-    selectionOverlay.show("Define Thumbnail Text", options, 0, { index ->
+    selectionOverlay.show(UiText.t("Define Thumbnail Text"), options, 0, { index ->
         if (index < 8) {
             val b = bufferManager.getBufferAt(index)
-            inputOverlay.show("Enter Thumbnail Text (Max 48):", b.thumbnailText ?: "", { input ->
+            inputOverlay.show(UiText.t("Enter Thumbnail Text (Max 48):"), b.thumbnailText ?: "", { input ->
                 val cleanInput = if (input.length > 48) input.take(48) else input
                 b.thumbnailText = if (cleanInput.isEmpty()) null else cleanInput
                 if (b.thumbnailText != null) b.useThumbnail = true
@@ -1602,22 +1604,22 @@ internal fun MainActivity.showSetBufferThumbnailsMenu() {
     val options = (0 until 8).map { i ->
         val b = bufferManager.getBufferAt(i)
         val status = if (b.thumbnailUri != null) {
-            if (b.useThumbnail) "[${getFileName(Uri.parse(b.thumbnailUri!!))}]" else "[OFF]"
-        } else "[None]"
-        "B${i + 1}: ${b.fileName ?: "Empty"} $status"
-    } + "Back"
+            if (b.useThumbnail) "[${getFileName(Uri.parse(b.thumbnailUri!!))}]" else UiText.t("[OFF]")
+        } else UiText.t("[None]")
+        "B${i + 1}: ${b.fileName ?: UiText.t("Empty")} $status"
+    } + UiText.t("Back")
 
-    selectionOverlay.show("Set Thumbnail Images", options, 0, { bufferIndex ->
+    selectionOverlay.show(UiText.t("Set Thumbnail Images"), options, 0, { bufferIndex ->
         if (bufferIndex < 8) {
             val targetBufferIdx = bufferIndex
             val b = bufferManager.getBufferAt(targetBufferIdx)
             val actions = if (b.thumbnailUri == null) {
-                listOf("Link Thumbnail Image", "Back")
+                listOf(UiText.t("Link Thumbnail Image"), UiText.t("Back"))
             } else {
-                listOf("Thumbnail Enabled: ${if (b.useThumbnail) "ON" else "OFF"}", "Replace Thumbnail Image", "Remove Thumbnail", "Back")
+                listOf(UiText.t("Thumbnail Enabled: @0", if (b.useThumbnail) UiText.t("ON") else UiText.t("OFF")), UiText.t("Replace Thumbnail Image"), UiText.t("Remove Thumbnail"), UiText.t("Back"))
             }
             
-            selectionOverlay.show("B${targetBufferIdx + 1} Thumbnail", actions, 0, { actionIdx ->
+            selectionOverlay.show(UiText.t("B@0 Thumbnail", targetBufferIdx + 1), actions, 0, { actionIdx ->
                 if (b.thumbnailUri == null) {
                     when(actionIdx) {
                         0 -> { 
@@ -1667,14 +1669,14 @@ internal fun MainActivity.showManageFoldersMenu() {
     if (folders.isEmpty()) { showImageSettingsMenu(); return }
     val options = folders.map {
         val prefix = if (it.isRemote) "[R] " else "[L] "
-        val suffix = if (it.path == imageFolderManager.currentFolder?.path) " (Current)" else ""
+        val suffix = if (it.path == imageFolderManager.currentFolder?.path) UiText.t(" (Current)") else ""
         prefix + it.name + suffix
     }
     selectionOverlay.show("Manage Folders (Del to remove)", options, 0, { index ->
         if (index in folders.indices) {
             val f = folders[index]
             imageFolderManager.currentFolder = f
-            showStatusToast("Current Image Folder: ${f.name}"); handleOverlayCommand(Command.OverlayCancel)
+            showStatusToast(UiText.t("Current Image Folder: @0", f.name)); handleOverlayCommand(Command.OverlayCancel)
         }
     }, { showImageSettingsMenu() })
 }
@@ -1682,16 +1684,16 @@ internal fun MainActivity.showManageFoldersMenu() {
 internal fun MainActivity.showManuscriptSettingsMenu() {
     val settings = bufferManager.getCurrentBuffer().manuscriptSettings
     val options = listOf(
-        "Page Size: ${settings.pageSize}",
-        "Orientation: ${if (settings.isPortrait) "Portrait" else "Landscape"}",
-        "Reference Font Size: ${settings.fontSize.toInt()}pt",
-        "Page Margins: ${settings.margins} in",
-        "Paragraph Collapse: ${if (settings.isParagraphCollapseEnabled) "ON" else "OFF"}",
-        "Collapsed: ${if (settings.isFirstSentenceOnly) "First Sentence Only" else "Entire Paragraph"}",
-        "Layout Grid Tiles: ${settings.layoutTileCount}",
-        "Back"
+        UiText.t("Page Size: @0", settings.pageSize),
+        UiText.t("Orientation: @0", if (settings.isPortrait) UiText.t("Portrait") else UiText.t("Landscape")),
+        UiText.t("Reference Font Size: @0pt", settings.fontSize.toInt()),
+        UiText.t("Page Margins: @0 in", settings.margins),
+        UiText.t("Paragraph Collapse: @0", if (settings.isParagraphCollapseEnabled) UiText.t("ON") else UiText.t("OFF")),
+        UiText.t("Collapsed: @0", if (settings.isFirstSentenceOnly) UiText.t("First Sentence Only") else UiText.t("Entire Paragraph")),
+        UiText.t("Layout Grid Tiles: @0", settings.layoutTileCount),
+        UiText.t("Back")
     )
-    selectionOverlay.show("Manuscript Settings", options, 0, {
+    selectionOverlay.show(UiText.t("Manuscript Settings"), options, 0, {
         when(it) {
             0 -> showMsPageSizeMenu()
             1 -> { settings.isPortrait = !settings.isPortrait; bufferManager.saveBuffers(); showManuscriptSettingsMenu() }
@@ -1707,7 +1709,7 @@ internal fun MainActivity.showManuscriptSettingsMenu() {
 
 internal fun MainActivity.showMsPageSizeMenu() {
     val sizes = listOf("8.5x11", "6x9", "5x8", "4x6", "3x4")
-    selectionOverlay.show("Page Size", sizes + "Back", sizes.indexOf(bufferManager.getCurrentBuffer().manuscriptSettings.pageSize).coerceAtLeast(0), {
+    selectionOverlay.show(UiText.t("Page Size"), sizes + UiText.t("Back"), sizes.indexOf(bufferManager.getCurrentBuffer().manuscriptSettings.pageSize).coerceAtLeast(0), {
         if (it < sizes.size) { bufferManager.getCurrentBuffer().manuscriptSettings.pageSize = sizes[it]; bufferManager.saveBuffers(); showManuscriptSettingsMenu() }
         else showManuscriptSettingsMenu()
     }, { showManuscriptSettingsMenu() })
@@ -1716,7 +1718,7 @@ internal fun MainActivity.showMsPageSizeMenu() {
 internal fun MainActivity.showMsFontSizeMenu() {
     val sizes = listOf("10", "11", "12", "14", "16", "18")
     val current = bufferManager.getCurrentBuffer().manuscriptSettings.fontSize.toInt().toString()
-    selectionOverlay.show("Ref Font Size", sizes + "Back", sizes.indexOf(current).coerceAtLeast(0), {
+    selectionOverlay.show(UiText.t("Ref Font Size"), sizes + UiText.t("Back"), sizes.indexOf(current).coerceAtLeast(0), {
         if (it < sizes.size) { bufferManager.getCurrentBuffer().manuscriptSettings.fontSize = sizes[it].toFloat(); bufferManager.saveBuffers(); showManuscriptSettingsMenu() }
         else showManuscriptSettingsMenu()
     }, { showManuscriptSettingsMenu() })
@@ -1725,7 +1727,7 @@ internal fun MainActivity.showMsFontSizeMenu() {
 internal fun MainActivity.showMsMarginMenu() {
     val margins = listOf("0.25", "0.5", "0.75", "1.0", "1.25", "1.5")
     val current = bufferManager.getCurrentBuffer().manuscriptSettings.margins.toString()
-    selectionOverlay.show("Page Margins (Inches)", margins + "Back", margins.indexOf(current).coerceAtLeast(0), {
+    selectionOverlay.show(UiText.t("Page Margins (Inches)"), margins + UiText.t("Back"), margins.indexOf(current).coerceAtLeast(0), {
         if (it < margins.size) { bufferManager.getCurrentBuffer().manuscriptSettings.margins = margins[it].toFloat(); bufferManager.saveBuffers(); showManuscriptSettingsMenu() }
         else showManuscriptSettingsMenu()
     }, { showManuscriptSettingsMenu() })

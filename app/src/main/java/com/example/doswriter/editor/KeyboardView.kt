@@ -161,7 +161,7 @@ class KeyboardView @JvmOverloads constructor(
                         canvas.drawRoundRect(rect, 8f, 8f, keyStrokePaint)
                     }
                     
-                    val label = if (shiftActive && key.type == "CHAR" && key.value?.length == 1) key.label.uppercase() else key.label
+                    val label = if (shiftActive && key.type == "CHAR" && key.value?.length == 1) key.label.uppercase() else if (key.label == "SHARE") com.example.doswriter.UiText.t(key.label) else key.label
                     
                     // Apply custom scaling for this specific key
                     val currentKeyTextSize = key.font_scale?.let { baseTextSize * it } ?: baseTextSize

@@ -1,5 +1,7 @@
 package com.example.doswriter.ui
 
+import com.example.doswriter.UiText
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -47,7 +49,7 @@ internal fun MainActivity.handleClipboardCommand(cmd: Command) {
                     }
                     clipboard.setPrimaryClip(clip)
                 } else {
-                    showStatusToast("Copied to internal buffer")
+                    showStatusToast(UiText.t("Copied to internal buffer"))
                 }
 
                 if (cmd == Command.Cut) {
@@ -90,14 +92,14 @@ internal fun MainActivity.performUncollapseAll() {
     val buffer = bufferManager.getCurrentBuffer()
     buffer.clearFolds()
     editorView.invalidate()
-    showStatusToast("All text uncollapsed")
+    showStatusToast(UiText.t("All text uncollapsed"))
 }
 
 internal fun MainActivity.performRecollapseAll() {
     val buffer = bufferManager.getCurrentBuffer()
     buffer.clearFolds()
     buffer.collapsePatterns.forEach { applyCollapseToBuffer(it) }
-    showStatusToast("Recollapsed on all patterns")
+    showStatusToast(UiText.t("Recollapsed on all patterns"))
 }
 
 internal fun MainActivity.performCollapseAllParagraphs() {
@@ -106,7 +108,7 @@ internal fun MainActivity.performCollapseAllParagraphs() {
     if (text.isEmpty()) return
 
     if (buffer.getLength() > bufferManager.patternCollapseLimit) {
-        Toast.makeText(this, "Buffer too large for bulk collapse (Max ${bufferManager.patternCollapseLimit / 1000}KB).", Toast.LENGTH_LONG).show()
+        Toast.makeText(this, UiText.t("Buffer too large for bulk collapse (Max @0KB).", bufferManager.patternCollapseLimit / 1000), Toast.LENGTH_LONG).show()
         return
     }
 
@@ -137,7 +139,7 @@ internal fun MainActivity.performCollapseAllParagraphs() {
         buffer.addFolds(newFolds)
     }
     editorView.invalidate()
-    showStatusToast("All paragraphs collapsed")
+    showStatusToast(UiText.t("All paragraphs collapsed"))
 }
 
 internal fun MainActivity.performUnwrapParagraphs() {
@@ -168,7 +170,7 @@ internal fun MainActivity.performUnwrapParagraphs() {
     buffer.setText(result.toString().trim())
     editorView.setBuffer(buffer)
     updateStatus()
-    showStatusToast("Paragraphs unwrapped")
+    showStatusToast(UiText.t("Paragraphs unwrapped"))
 }
 
 internal fun MainActivity.applyCollapseToBuffer(pattern: String) {
@@ -234,7 +236,7 @@ internal fun MainActivity.loadExampleFile(fileName: String) {
                 buffer.thumbnailUri = Uri.fromFile(file).toString()
                 buffer.useThumbnail = true
                 buffer.thumbnailPreference = 1
-                showStatusToast("Thumbnail: $simpleName")
+                showStatusToast(UiText.t("Thumbnail: @0", simpleName))
             } else {
                 buffer.imageUri = Uri.fromFile(file).toString()
                 buffer.fileName = simpleName
@@ -256,11 +258,11 @@ internal fun MainActivity.loadExampleFile(fileName: String) {
         editorView.setBuffer(buffer)
         applyTheme()
         updateStatus()
-        showStatusToast("Loaded: ${fileName.substringAfterLast("/")}")
+        showStatusToast(UiText.t("Loaded: @0", fileName.substringAfterLast("/")))
         
     } catch (e: Exception) {
         e.printStackTrace()
-        Toast.makeText(this, "Failed to load example: ${e.message}", Toast.LENGTH_LONG).show()
+        Toast.makeText(this, UiText.t("Failed to load example: @0", e.message), Toast.LENGTH_LONG).show()
     }
 }
 

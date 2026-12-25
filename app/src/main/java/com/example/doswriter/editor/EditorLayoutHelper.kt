@@ -1,5 +1,7 @@
 package com.example.doswriter.editor
 
+import com.example.doswriter.UiText
+
 import com.example.doswriter.model.*
 import android.graphics.*
 import android.net.Uri
@@ -313,7 +315,7 @@ internal fun EditorView.loadImage(uriStr: String) {
         }
         imageMovieStart = 0
     } catch (e: Exception) {
-        android.util.Log.e("EditorView", "Error loading image background: $uriStr", e)
+        android.util.Log.e("EditorView", UiText.t("Error loading image background: @0", uriStr), e)
         imageBitmap = null
     }
 }

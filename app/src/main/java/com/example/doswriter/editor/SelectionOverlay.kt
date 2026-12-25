@@ -1,5 +1,7 @@
 package com.example.doswriter.editor
 
+import com.example.doswriter.UiText
+
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -26,6 +28,7 @@ class SelectionOverlay @JvmOverloads constructor(
     private var isSolidPreview = false
 
     private var items: List<String> = emptyList()
+    internal val displayedLabels: List<String> get() = items
     private var selectedIndex = 0
     private var scrollOffset = 0
     private var onItemSelected: ((Int) -> Unit)? = null
@@ -87,7 +90,8 @@ class SelectionOverlay @JvmOverloads constructor(
     }
 
     fun show(title: String, options: List<String>, initialIndex: Int = 0, onSelect: (Int) -> Unit, onCancel: () -> Unit, previews: List<ThemeColors>? = null, isSolid: Boolean = false, fonts: List<android.graphics.Typeface?>? = null, fontSize: Float = 48f, lineSpacing: Float = 1.2f, cursorStyles: List<com.example.doswriter.model.EditorBuffer.CursorStyle?>? = null) {
-        items = listOf(title.uppercase()) + options
+        commandTitle = title.uppercase()
+        items = listOf(UiText.t(title).uppercase()) + options
         themePreviews = previews
         fontPreviews = fonts
         this.cursorStyles = cursorStyles
@@ -170,15 +174,36 @@ class SelectionOverlay @JvmOverloads constructor(
         invalidate()
     }
 
-    fun getTitle(): String = if (items.isNotEmpty()) items[0] else ""
+    private var commandTitle = ""
+    fun getTitle(): String = commandTitle
     fun getSelectedIndex(): Int = selectedIndex
+
+    private var downY = 0f
+    private var pendingTap = false
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (visibility != VISIBLE) return false
         if (event.action == MotionEvent.ACTION_DOWN) {
-            // Debounce touches for 500ms after showing to prevent accidental e-ink "refresh" touches
-            if (System.currentTimeMillis() - lastShowTime < 500) return true
-
+            pendingTap = System.currentTimeMillis() - lastShowTime >= 500
+            downY = event.y
+            return true
+        }
+        if (event.action == MotionEvent.ACTION_CANCEL) pendingTap = false
+        if (event.action == MotionEvent.ACTION_UP && pendingTap) {
+            pendingTap = false
+            val distance = downY - event.y
+            if (kotlin.math.abs(distance) >= itemHeight / 2) {
+                val steps = (kotlin.math.abs(distance) / itemHeight).toInt().coerceAtLeast(1)
+                val direction = if (distance > 0) 1 else -1
+                selectedIndex = (selectedIndex + direction * steps).coerceIn(1, items.lastIndex.coerceAtLeast(1))
+                if (fontPreviews == null) {
+                    scrollOffset = (scrollOffset + direction * steps).coerceIn(0, max(0, items.size - calculateMaxVisible()))
+                    selectedIndex = selectedIndex.coerceAtLeast(scrollOffset.coerceAtLeast(1))
+                }
+                updateScroll()
+                invalidate()
+                return true
+            }
             val w = width.toFloat()
             val h = height.toFloat()
             val bannerTop = h * 0.85f - 65f
@@ -230,7 +255,7 @@ class SelectionOverlay @JvmOverloads constructor(
             // Stationary Selection Bar logic (Specific for Font Selection)
             // 1. Draw Title (Always items[0] at Row 0)
             textPaint.color = if (isEinkMode) Color.GRAY else Color.LTGRAY
-            canvas.drawText(items[0], x, startY, textPaint)
+            canvas.drawLabel(items[0], x, startY, textPaint)
             
             // 2. Draw items starting from selectedIndex at Row 1 onwards
             for (i in 1 until maxVisible) {
@@ -244,7 +269,7 @@ class SelectionOverlay @JvmOverloads constructor(
                 } else {
                     textPaint.color = menuTextColor
                 }
-                canvas.drawText(items[itemIdx], x, y, textPaint)
+                canvas.drawLabel(items[itemIdx], x, y, textPaint)
             }
         } else {
             // Standard Scrolling logic
@@ -258,7 +283,7 @@ class SelectionOverlay @JvmOverloads constructor(
                 } else {
                     textPaint.color = if (itemIdx == 0) (if (isEinkMode) Color.GRAY else Color.LTGRAY) else menuTextColor
                 }
-                canvas.drawText(items[itemIdx], x, y, textPaint)
+                canvas.drawLabel(items[itemIdx], x, y, textPaint)
 
                 // Draw Cursor Preview inline
                 cursorStyles?.let { styles ->
@@ -345,7 +370,7 @@ class SelectionOverlay @JvmOverloads constructor(
                         
                         // Check horizontal constraints
                         fontPreviewPaint.textSize = targetSize
-                        val maxLineText = "AaBb DdGg IiLl1| Oo0"
+                        val maxLineText = UiText.t("AaBb DdGg IiLl1| Oo0")
                         val maxLineW = fontPreviewPaint.measureText(maxLineText)
                         val availableWForText = previewW - 60f
                         if (maxLineW > availableWForText) {
@@ -355,10 +380,10 @@ class SelectionOverlay @JvmOverloads constructor(
                         fontPreviewPaint.textSize = targetSize
                         
                         val lines = listOf(
-                            "AaBb DdGg IiLl1| Oo0",
+                            UiText.t("AaBb DdGg IiLl1| Oo0"),
                             "1234567890 @#$%^&*",
                             ".,;:!? ()[]{}<>/\\|\"'`~",
-                            "The quick brown fox"
+                            UiText.t("The quick brown fox")
                         )
                         
                         val px = previewX + 30f
@@ -419,9 +444,9 @@ class SelectionOverlay @JvmOverloads constructor(
                 // Text
                 previewTextPaint.color = theme.text
                 val text = if (showPreviewMargins) {
-                    "Lorem ipsum dolor sit amet, consectetur adipiscing elit."
+                    UiText.t("Lorem ipsum dolor sit amet, consectetur adipiscing elit.")
                 } else {
-                    "Vox audita perit, littera scripta manet. Silentium mentem ad verba clara ducit."
+                    UiText.t("Vox audita perit, littera scripta manet. Silentium mentem ad verba clara ducit.")
                 }
                 
                 val marginOffset = if (showPreviewMargins) previewW * 0.15f else 0f
@@ -460,12 +485,12 @@ class SelectionOverlay @JvmOverloads constructor(
 
         val title = getTitle().uppercase()
         val help = when {
-            title == "BOOKMARKS" -> "[Enter] Go to | [D/Del] Delete | [Esc] Cancel"
-            title.startsWith("MANAGE FOLDERS") || title.startsWith("WORKING FOLDERS") -> "[D/Del] Unlink | [Esc] Back"
-            else -> "[Enter] Select | [Esc] Cancel"
+            title == "BOOKMARKS" -> UiText.t("[Enter] Go to | [D/Del] Delete | [Esc] Cancel")
+            title.startsWith("MANAGE FOLDERS") || title.startsWith("WORKING FOLDERS") -> UiText.t("[D/Del] Unlink | [Esc] Back")
+            else -> UiText.t("[Enter] Select | [Esc] Cancel")
         }
         
         bannerTextPaint.color = if (isEinkMode) Color.BLACK else Color.WHITE
-        canvas.drawText(help, w * 0.5f, bannerTop + 42f, bannerTextPaint)
+        canvas.drawLabel(help, w * 0.5f, bannerTop + 42f, bannerTextPaint)
     }
 }

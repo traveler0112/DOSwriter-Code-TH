@@ -1,5 +1,7 @@
 package com.example.doswriter.model
 
+import com.example.doswriter.UiText
+
 import com.example.doswriter.logic.BufferManager
 import java.util.Stack
 import kotlin.math.max
@@ -652,7 +654,7 @@ class EditorBuffer(val id: Int) {
         for (i in s until e) line.append(getCharAt(i))
         val trimmed = line.toString().trim()
         
-        return if (trimmed.length > 30) trimmed.take(27) + "..." else if (trimmed.isEmpty()) "(empty line)" else trimmed
+        return if (trimmed.length > 30) trimmed.take(27) + "..." else if (trimmed.isEmpty()) UiText.t("(empty line)") else trimmed
     }
 
     fun collapseSelection() {

@@ -1,5 +1,7 @@
 package com.example.doswriter.editor
 
+import com.example.doswriter.UiText
+
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -55,9 +57,9 @@ class CommandScriptOverlay @JvmOverloads constructor(
 
         val textX = x + 60f
         val mainY = y + 45f
-        canvas.drawText("Script: $currentInstruction", textX, mainY, textPaint)
+        canvas.drawLabel(UiText.t("Script: @0", currentInstruction), textX, mainY, textPaint)
         
-        val status = if (isPaused) "PAUSED [F8 to Step]" else "RUNNING [Ctrl-Alt-F8 to Stop]"
+        val status = if (isPaused) UiText.t("PAUSED [F8 to Step]") else UiText.t("RUNNING [Ctrl-Alt-F8 to Stop]")
         canvas.drawText("$progressText | $status", textX, mainY + 35f, subTextPaint)
     }
 }

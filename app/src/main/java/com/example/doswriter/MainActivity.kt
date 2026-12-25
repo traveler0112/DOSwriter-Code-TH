@@ -1,5 +1,7 @@
 package com.example.doswriter
 
+import com.example.doswriter.UiText
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -164,7 +166,7 @@ class MainActivity : ComponentActivity() {
             if (::debugInfoTextView.isInitialized) {
                 // Only show if virtual keyboard is NOT active
                 debugInfoTextView.visibility = if (value && !isVirtualKeyboardEnabled) View.VISIBLE else View.GONE
-                if (value) debugInfoTextView.text = "Keyboard Debug Active"
+                if (value) debugInfoTextView.text = UiText.t("Keyboard Debug Active")
             }
         }
     internal var isDemoModeEnabled = false
@@ -279,7 +281,7 @@ class MainActivity : ComponentActivity() {
         else {
             handleOverlayCommand(Command.OverlayCancel)
             enableImmersiveMode()
-            showStatusToast("Open canceled")
+            showStatusToast(UiText.t("Open canceled"))
         }
     }
 
@@ -289,7 +291,7 @@ class MainActivity : ComponentActivity() {
             val doc = DocumentFile.fromTreeUri(this, uri)
             val name = doc?.name ?: "Folder"
             imageFolderManager.addFolder(name, uri.toString(), false)
-            showStatusToast("Linked Image Folder: $name")
+            showStatusToast(UiText.t("Linked Image Folder: @0", name))
             showImageSettingsMenu()
         }
     }
@@ -300,7 +302,7 @@ class MainActivity : ComponentActivity() {
             try {
                 contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
             } catch (e: Exception) {
-                Log.e("Thumbnails", "Could not take persistable permission: ${e.message}")
+                Log.e("Thumbnails", UiText.t("Could not take persistable permission: @0", e.message))
             }
             performThumbnailLink(uri, pendingThumbnailBufferIdx)
         }
@@ -312,7 +314,7 @@ class MainActivity : ComponentActivity() {
             val buffer = bufferManager.getCurrentBuffer()
             buffer.customFontsPath = uri.toString()
             bufferManager.saveBuffers()
-            showStatusToast("Custom font folder linked")
+            showStatusToast(UiText.t("Custom font folder linked"))
             showFontSettingsMenu()
         }
     }
@@ -347,7 +349,7 @@ class MainActivity : ComponentActivity() {
             val doc = DocumentFile.fromTreeUri(this, uri)
             val name = doc?.name ?: "Folder"
             workingFolderManager.addFolder(name, uri.toString())
-            showStatusToast("Linked Working Folder: $name")
+            showStatusToast(UiText.t("Linked Working Folder: @0", name))
             if (isRunningWizard) {
                 wizardStep3PerformanceNote()
             } else if (isRedirectedFromFileMenu) {
@@ -399,7 +401,7 @@ class MainActivity : ComponentActivity() {
             contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
             bufferManager.scriptImageFolderUri = uri.toString()
             bufferManager.saveBuffers()
-            showStatusToast("Script Image Folder Linked")
+            showStatusToast(UiText.t("Script Image Folder Linked"))
         }
         enableImmersiveMode()
     }
@@ -441,6 +443,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        UiText.load(this)
         isOverviewPending = savedInstanceState?.getBoolean("is_overview_pending") ?: true
         pendingThumbnailBufferIdx = savedInstanceState?.getInt("pending_thumbnail_idx") ?: -1
         checkPermissions()
@@ -497,7 +500,7 @@ class MainActivity : ComponentActivity() {
         }
 
         if (isKeyboardDebugEnabled) {
-            val info = "DOWN: code=$keyCode scan=${event.scanCode} meta=${event.metaState} device=${event.deviceId} repeat=${event.repeatCount}"
+            val info = UiText.t("DOWN: code=@4 scan=@0 meta=@1 device=@2 repeat=@3", event.scanCode, event.metaState, event.deviceId, event.repeatCount, keyCode)
             debugInfoTextView.text = info
         }
 
@@ -590,7 +593,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
         if (isKeyboardDebugEnabled) {
-            val info = "UP: code=$keyCode scan=${event.scanCode} meta=${event.metaState} device=${event.deviceId} repeat=${event.repeatCount}"
+            val info = UiText.t("UP: code=@4 scan=@0 meta=@1 device=@2 repeat=@3", event.scanCode, event.metaState, event.deviceId, event.repeatCount, keyCode)
             debugInfoTextView.text = info
         }
         if (keyCode == KeyEvent.KEYCODE_V) isVKeyDown = false

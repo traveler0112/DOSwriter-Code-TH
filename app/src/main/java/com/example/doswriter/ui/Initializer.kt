@@ -1,5 +1,7 @@
 package com.example.doswriter.ui
 
+import com.example.doswriter.UiText
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -47,8 +49,8 @@ internal fun MainActivity.setupManagers() {
         bufferManager,
         onBufferSwitched = { bufferNum ->
             val buffer = bufferManager.getCurrentBuffer()
-            val name = buffer.fileName ?: "Empty"
-            showStatusToast("Buffer $bufferNum: $name")
+            val name = buffer.fileName ?: UiText.t("Empty")
+            showStatusToast(UiText.t("Buffer @0: @1", bufferNum, name))
             
             suppressWatermark = false
             editorView.suppressWatermark = false
@@ -104,7 +106,7 @@ internal fun MainActivity.setupManagers() {
                         val availableHeight = (editorView.height - 2 * buffer.topBottomMargin)
                         if (totalHeight > availableHeight) {
                             allow = false
-                            Toast.makeText(this, "Font too large for Scratchpad limit", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this, UiText.t("Font too large for Scratchpad limit"), Toast.LENGTH_SHORT).show()
                         }
                     }
                     if (allow) {
@@ -161,8 +163,8 @@ internal fun MainActivity.setupManagers() {
                 applyTheme()
             }
             
-            val modeLabel = if (isDay) "Day" else "Night"
-            showStatusToast("Theme ($modeLabel): ${theme.name}")
+            val modeLabel = if (isDay) UiText.t("Day") else UiText.t("Night")
+            showStatusToast(UiText.t("Theme (@1): @0", if (theme in baseThemes) UiText.t(theme.name) else theme.name, modeLabel))
             bufferManager.saveBuffers()
         },
         onBoldChanged = { enabled ->
@@ -173,8 +175,8 @@ internal fun MainActivity.setupManagers() {
                 refreshActiveViews()
             }
             bufferManager.saveBuffers()
-            val status = if (enabled) "ON" else "OFF"
-            showStatusToast("Bold: $status")
+            val status = if (enabled) UiText.t("ON") else UiText.t("OFF")
+            showStatusToast(UiText.t("Bold: @0", status))
         },
         onOverlayAction = { cmd -> handleOverlayCommand(cmd) },
         onClipboardAction = { cmd -> handleClipboardCommand(cmd) },
@@ -182,7 +184,7 @@ internal fun MainActivity.setupManagers() {
         onKeyboardModeChanged = { mode ->
             keyboardMode = com.example.doswriter.logic.TelexProcessor.KeyboardMode.values()[mode]
             saveGlobalSettings()
-            showStatusToast("Keyboard: ${keyboardMode.name.replace("_", " ")}")
+            showStatusToast(UiText.t("Keyboard: @0", UiText.t(keyboardMode.name.replace("_", " "))))
         }
     )
     commandScriptManager = CommandScriptManager(this, commandDispatcher, bufferManager).apply {
@@ -201,7 +203,7 @@ internal fun MainActivity.setupManagers() {
             }
             override fun onScriptFinished() {
                 commandScriptOverlay.hide()
-                showStatusToast("Script Finished")
+                showStatusToast(UiText.t("Script Finished"))
             }
         }
     }
@@ -281,7 +283,15 @@ internal fun MainActivity.setupUI() {
     editorContainer.addView(rightEditorView)
     editorStack.addView(editorContainer)
     
-    statusText = TextView(this).apply { setTextColor(Color.GRAY); textSize = 14f; setPadding(20, 0, 20, 20) }
+    statusText = TextView(this).apply {
+        setTextColor(Color.GRAY)
+        textSize = 14f
+        setPadding(20, 0, 20, 20)
+        setOnClickListener {
+            hideSystemKeyboard()
+            showAppMenu(7)
+        }
+    }
     editorStack.addView(statusText, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
     
     fileBrowserOverlay = FileBrowserOverlay(this).apply { visibility = View.GONE }; editorStack.addView(fileBrowserOverlay)
@@ -373,7 +383,7 @@ internal fun MainActivity.setupUI() {
                 }
             }
             clipboard.setPrimaryClip(clip)
-            Toast.makeText(this@setupUI, "Copied to system clipboard", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this@setupUI, UiText.t("Copied to system clipboard"), Toast.LENGTH_SHORT).show()
         }
         onClearClicked = {
             updateComposing("")

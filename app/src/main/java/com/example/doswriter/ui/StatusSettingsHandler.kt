@@ -1,5 +1,7 @@
 package com.example.doswriter.ui
 
+import com.example.doswriter.UiText
+
 import android.content.Context
 import android.graphics.Color
 import android.net.Uri
@@ -99,40 +101,40 @@ internal fun MainActivity.updateStatusImmediate() {
         val lDirty = if (left.isDirty) "*" else ""
         val rDirty = if (right.isDirty) "*" else ""
         
-        val leftName = (left.fileName ?: "Empty") + lDirty
-        val rightName = (right.fileName ?: "Empty") + rDirty
+        val leftName = (left.fileName ?: UiText.t("Empty")) + lDirty
+        val rightName = (right.fileName ?: UiText.t("Empty")) + rDirty
         
         var pdfInfo = ""
         if (left.pdfUri != null) {
             val current = leftEditorView.getCurrentPdfPage() + 1
             val total = leftEditorView.getPdfPageCount()
-            pdfInfo = " | Page $current of $total"
+            pdfInfo = UiText.t(" | Page @0 of @1", current, total)
         } else if (right.pdfUri != null) {
             val current = rightEditorView.getCurrentPdfPage() + 1
             val total = rightEditorView.getPdfPageCount()
-            pdfInfo = " | Page $current of $total"
+            pdfInfo = UiText.t(" | Page @0 of @1", current, total)
         }
         
         "$lLabel: $leftName | $rLabel: $rightName$pdfInfo"
     } else {
         val bufferIdx = bufferManager.currentBufferIndex
         if (bufferIdx == 8) {
-            "ScratchPad : ${bufferManager.scratchLogFilename}"
+            UiText.t("ScratchPad : @0", bufferManager.scratchLogFilename)
         } else {
-            val bufferLabel = if (bufferManager.isTodoWorkspace) "To-Do Task List ${bufferIdx + 1}" 
-                             else "Buffer ${bufferIdx + 1}"
+            val bufferLabel = if (bufferManager.isTodoWorkspace) UiText.t("To-Do Task List @0", bufferIdx + 1)
+                             else UiText.t("Buffer @0", bufferIdx + 1)
             
-            val syncInd = if (buffer.syncFilePath != null) " [SYNCED]" else ""
+            val syncInd = if (buffer.syncFilePath != null) UiText.t(" [SYNCED]") else ""
             val dirtyInd = if (buffer.isDirty) "*" else ""
-            val name = (buffer.fileName ?: "Unsaved") + syncInd + dirtyInd
+            val name = (buffer.fileName ?: UiText.t("Unsaved")) + syncInd + dirtyInd
             val typeInd = if (editorView.isTypewriterActive()) " [T]" else ""
             
             if (buffer.pdfUri != null) {
                 val current = editorView.getCurrentPdfPage() + 1
                 val total = editorView.getPdfPageCount()
-                "$bufferLabel: $name | Page $current of $total"
+                UiText.t("@0: @1 | Page @2 of @3", bufferLabel, name, current, total)
             } else {
-                "$bufferLabel: $name$typeInd | Pos: ${buffer.getWordPosition()} | Words: ${buffer.getWordCount()}"
+                UiText.t("@2: @3@4 | Pos: @0 | Words: @1", buffer.getWordPosition(), buffer.getWordCount(), bufferLabel, name, typeInd)
             }
         }
     }
@@ -236,7 +238,7 @@ internal fun MainActivity.takeScreenshot() {
                 if (file != null) {
                     contentResolver.openOutputStream(file.uri)?.use { 
                         bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
-                        showStatusToast("Screenshot saved to ${currentImageFolder.name}")
+                        showStatusToast(UiText.t("Screenshot saved to @0", currentImageFolder.name))
                     }
                     return
                 }
@@ -246,7 +248,7 @@ internal fun MainActivity.takeScreenshot() {
                     val file = java.io.File(dir, filename)
                     file.outputStream().use { 
                         bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
-                        showStatusToast("Screenshot saved to ${currentImageFolder.name}")
+                        showStatusToast(UiText.t("Screenshot saved to @0", currentImageFolder.name))
                     }
                     return
                 }
@@ -269,7 +271,7 @@ internal fun MainActivity.takeScreenshot() {
     if (uri != null) {
         contentResolver.openOutputStream(uri)?.use { 
             bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
-            showStatusToast("Screenshot saved to Pictures")
+            showStatusToast(UiText.t("Screenshot saved to Pictures"))
         }
     }
 }

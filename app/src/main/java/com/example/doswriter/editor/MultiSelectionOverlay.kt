@@ -1,5 +1,7 @@
 package com.example.doswriter.editor
 
+import com.example.doswriter.UiText
+
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -173,10 +175,10 @@ class MultiSelectionOverlay @JvmOverloads constructor(
             }
             val isChecked = selectedItems.contains(itemIdx - 1)
             val prefix = if (itemIdx == 0) "" else if (isChecked) "[X] " else "[ ] "
-            canvas.drawText(prefix + items[itemIdx], x, y, textPaint)
+            canvas.drawLabel(prefix + items[itemIdx], x, y, textPaint)
         }
         textPaint.color = Color.DKGRAY; textPaint.textSize = textPaint.textSize * 0.75f
-        canvas.drawText("[Space] Toggle | [Enter] Compile PDF | [Esc] Cancel", x, h * 0.82f, textPaint)
+        canvas.drawLabel(UiText.t("[Space] Toggle | [Enter] Compile PDF | [Esc] Cancel"), x, h * 0.82f, textPaint)
         textPaint.textSize = 36f
     }
 }

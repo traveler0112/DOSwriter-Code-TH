@@ -1,5 +1,7 @@
 package com.example.doswriter.logic
 
+import com.example.doswriter.UiText
+
 import androidx.annotation.Keep
 import com.google.gson.Gson
 import okhttp3.MediaType.Companion.toMediaType
@@ -73,9 +75,9 @@ class RemoteBrowserClient(
 
         client.newCall(requestBuilder.build()).execute().use { response ->
             if (!response.isSuccessful) {
-                throw RuntimeException("listDir failed: HTTP ${response.code}")
+                throw RuntimeException(UiText.t("listDir failed: HTTP @0", response.code))
             }
-            val body = response.body?.string() ?: throw RuntimeException("Empty response")
+            val body = response.body?.string() ?: throw RuntimeException(UiText.t("Empty response"))
             return gson.fromJson(body, RemoteListResponse::class.java)
         }
     }
@@ -92,7 +94,7 @@ class RemoteBrowserClient(
 
         client.newCall(requestBuilder.build()).execute().use { response ->
             if (!response.isSuccessful) {
-                throw RuntimeException("readFile failed: HTTP ${response.code}")
+                throw RuntimeException(UiText.t("readFile failed: HTTP @0", response.code))
             }
             return response.body?.string() ?: ""
         }
@@ -112,7 +114,7 @@ class RemoteBrowserClient(
 
         client.newCall(requestBuilder.build()).execute().use { response ->
             if (!response.isSuccessful) {
-                throw RuntimeException("writeFile failed: HTTP ${response.code}")
+                throw RuntimeException(UiText.t("writeFile failed: HTTP @0", response.code))
             }
         }
     }

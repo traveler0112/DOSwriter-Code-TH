@@ -1,5 +1,7 @@
 package com.example.doswriter.editor
 
+import com.example.doswriter.UiText
+
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -182,30 +184,30 @@ class SearchOverlay @JvmOverloads constructor(
         // Mode Title
         val titleColor = if (isEinkMode) Color.GRAY else Color.LTGRAY
         textPaint.color = titleColor
-        canvas.drawText("${mode.name} - Scope: ${scope.name} (Alt+S to toggle)", startX, currentY, textPaint)
+        canvas.drawLabel(UiText.t("@0 - Scope: @1 (Alt+S to toggle)", UiText.t(mode.name), UiText.t(scope.name)), startX, currentY, textPaint)
         currentY += textPaint.textSize * 1.6f
 
         // Find Field
         textPaint.color = if (activeField == 0) menuTextColor else titleColor
-        canvas.drawText("Find: ${findText}_", startX, currentY, textPaint)
+        canvas.drawLabel(UiText.t("Find: @0_", findText), startX, currentY, textPaint)
         if (activeField == 0) canvas.drawRect(startX - 10f, currentY - (textPaint.textSize * 1.1f), w * 0.9f, currentY + (textPaint.textSize * 0.4f), activePaint)
         currentY += textPaint.textSize * 2.2f
 
         // Replace Field (only if in replace mode)
         if (mode == Mode.REPLACE) {
             textPaint.color = if (activeField == 1) menuTextColor else titleColor
-            canvas.drawText("Replace with: ${replaceText}_", startX, currentY, textPaint)
+            canvas.drawLabel(UiText.t("Replace with: @0_", replaceText), startX, currentY, textPaint)
             if (activeField == 1) canvas.drawRect(startX - 10f, currentY - (textPaint.textSize * 1.1f), w * 0.9f, currentY + (textPaint.textSize * 0.4f), activePaint)
             currentY += textPaint.textSize * 1.6f
         }
 
         textPaint.color = Color.DKGRAY
         textPaint.textSize = textPaint.textSize * 0.75f
-        val help1 = if (mode == Mode.FIND) "[Enter] Find Next | [Ctrl+Enter] Find Prev | [Tab] Switch Field"
-                    else "[Enter] Replace | [Alt+A] Replace All | [Tab] Switch Field"
-        canvas.drawText(help1, startX, currentY, textPaint)
+        val help1 = if (mode == Mode.FIND) UiText.t("[Enter] Find Next | [Ctrl+Enter] Find Prev | [Tab] Switch Field")
+                    else UiText.t("[Enter] Replace | [Alt+A] Replace All | [Tab] Switch Field")
+        canvas.drawLabel(help1, startX, currentY, textPaint)
         currentY += textPaint.textSize * 1.25f
-        canvas.drawText("[Up/Down] History | [Alt+S] Scope | [Esc] Close", startX, currentY, textPaint)
+        canvas.drawLabel(UiText.t("[Up/Down] History | [Alt+S] Scope | [Esc] Close"), startX, currentY, textPaint)
         // Restore size
         textPaint.textSize = textPaint.textSize / 0.75f
     }

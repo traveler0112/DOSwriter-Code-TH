@@ -1,5 +1,7 @@
 package com.example.doswriter.logic
 
+import com.example.doswriter.UiText
+
 import android.content.Context
 import android.net.Uri
 import android.os.Handler
@@ -200,7 +202,7 @@ class CommandScriptManager(
 
             if (line.startsWith("[MACRO]", ignoreCase = true)) {
                 val name = line.substringAfter("[MACRO]").trim().uppercase()
-                Log.d("Script", "Defining Macro: $name")
+                Log.d("Script", UiText.t("Defining Macro: @0", name))
                 val body = mutableListOf<String>()
                 i++
                 while (i < filteredLines.size) {
@@ -222,7 +224,7 @@ class CommandScriptManager(
             val trimmed = line.trim()
             val upper = trimmed.uppercase()
             if (macros.containsKey(upper)) {
-                Log.d("Script", "Expanding Macro: $upper")
+                Log.d("Script", UiText.t("Expanding Macro: @0", upper))
                 expandedLines.addAll(macros[upper]!!)
             } else {
                 expandedLines.add(line)
@@ -249,7 +251,7 @@ class CommandScriptManager(
             if (typingIndex < typingText.length) {
                 dispatcher.dispatch(Command.InsertText(typingText[typingIndex].toString()))
                 typingIndex++
-                updateUI("Typing: ${typingText.take(typingIndex)}...")
+                updateUI(UiText.t("Typing: @0...", typingText.take(typingIndex)))
                 handler.postDelayed(this, charDelay)
             } else {
                 isTyping = false
@@ -292,7 +294,7 @@ class CommandScriptManager(
             val potentialName = line.substring(0, colonIdx).trim()
             if (potentialName.endsWith("]") && !potentialName.contains(" ")) {
                 val value = line.substring(colonIdx + 1).trim()
-                Log.d("Script", "Assigning Variable: $potentialName = $value")
+                Log.d("Script", UiText.t("Assigning Variable: @0 = @1", potentialName, value))
                 runtimeVariables[potentialName.uppercase()] = value
                 executeNext() 
                 return
@@ -306,7 +308,7 @@ class CommandScriptManager(
         }
 
         processLine(line)
-        Log.d("Script", "Executed: $line")
+        Log.d("Script", UiText.t("Executed: @0", line))
 
         if (!isStepMode && !isTyping) {
             val delay = pauseOverrideDelay ?: lineDelay
@@ -317,7 +319,7 @@ class CommandScriptManager(
 
     fun executeSingleLine(line: String) {
         if (line.isBlank()) return
-        Log.d("Script", "Executing Single Line: $line")
+        Log.d("Script", UiText.t("Executing Single Line: @0", line))
         processLine(line)
     }
 
@@ -337,7 +339,7 @@ class CommandScriptManager(
         if (trimmed == "---" && isPresentationMode) {
             dispatcher.dispatch(Command.ClearBufferNoWatermark)
             isStepMode = true
-            updateUI("SLIDE BREAK (F8 to Next)")
+            updateUI(UiText.t("SLIDE BREAK (F8 to Next)"))
             return
         }
 
@@ -347,7 +349,7 @@ class CommandScriptManager(
                 // NEW: Skip lines that result in empty Markdown or NULL content
                 val contentPart = trimmed.dropWhile { it == '#' || it == '>' || it.isWhitespace() }
                 if (contentPart.isEmpty() || contentPart.equals("NULL", ignoreCase = true)) {
-                    Log.d("Script", "Bypassing empty/NULL Markdown line: $trimmed")
+                    Log.d("Script", UiText.t("Bypassing empty/NULL Markdown line: @0", trimmed))
                     return
                 }
 
@@ -373,7 +375,7 @@ class CommandScriptManager(
             "[PRESENTATION]" -> {
                 isPresentationMode = true
                 dispatcher.dispatch(Command.ForceMarkdownRender(true))
-                updateUI("Presentation Mode ON")
+                updateUI(UiText.t("Presentation Mode ON"))
             }
             "[CHAR_DELAY]" -> {
                 charDelay = arg.toLongOrNull() ?: 50L
@@ -384,7 +386,7 @@ class CommandScriptManager(
                 if (cmd != null) {
                     dispatcher.dispatch(cmd)
                 } else {
-                    Log.w("Script", "Unknown command identifier: $arg (normalized to $normalizedArg)")
+                    Log.w("Script", UiText.t("Unknown command identifier: @0 (normalized to @1)", arg, normalizedArg))
                 }
             }
             "[TYPE]" -> {
@@ -439,10 +441,10 @@ class CommandScriptManager(
                     if (bufIdx in 0..7) {
                         dispatcher.dispatch(Command.LoadNamedImageToBuffer(imgName, bufIdx))
                     } else {
-                        Log.w("Script", "Invalid buffer index for [IMAGE>BUF]: ${pts[0]}")
+                        Log.w("Script", UiText.t("Invalid buffer index for [IMAGE>BUF]: @0", pts[0]))
                     }
                 } else {
-                    Log.w("Script", "[IMAGE>BUF] requires 'BufferNum, ImageName'")
+                    Log.w("Script", UiText.t("[IMAGE>BUF] requires 'BufferNum, ImageName'"))
                 }
             }
             "[CLOSE-IMAGE]" -> {
@@ -456,7 +458,7 @@ class CommandScriptManager(
             }
             "[STEP]" -> {
                 isStepMode = true
-                updateUI("PAUSED AT STEP")
+                updateUI(UiText.t("PAUSED AT STEP"))
             }
             "[GOTO_BUFFER]" -> {
                 val idx = arg.toIntOrNull()?.minus(1) ?: 0
@@ -479,7 +481,7 @@ class CommandScriptManager(
                 if (idx in 0..7) dispatcher.dispatch(Command.ClearBufferAtIndex(idx))
             }
             "[NOTIFY]" -> {
-                updateUI("NOTIFY: $arg")
+                updateUI(UiText.t("NOTIFY: @0", arg))
             }
             "[BEEP]" -> {
                 dispatcher.dispatch(Command.Beep)
@@ -526,7 +528,7 @@ class CommandScriptManager(
                 if (cmd != null) {
                     dispatcher.dispatch(cmd)
                 } else if (action.startsWith("[") && action.endsWith("]")) {
-                    Log.w("Script", "Unrecognized directive or undefined variable: $action")
+                    Log.w("Script", UiText.t("Unrecognized directive or undefined variable: @0", action))
                 }
             }
         }
@@ -564,7 +566,7 @@ class CommandScriptManager(
                 if (fileName.startsWith(":")) fileName = fileName.substring(1).trim()
                 
                 if (fileName.isNotEmpty()) {
-                    Log.d("Script", "Resolving include: $fileName")
+                    Log.d("Script", UiText.t("Resolving include: @0", fileName))
                     val includeContent = readIncludeSource(fileName, baseUri)
                     if (includeContent != null) {
                         val nested = resolveIncludes(includeContent, baseUri, depth + 1)
@@ -573,9 +575,9 @@ class CommandScriptManager(
                         result.append("\n")
                         continue
                     } else {
-                        val msg = "ERROR: Could not resolve [INCLUDE] $fileName in script folder or assets."
+                        val msg = UiText.t("ERROR: Could not resolve [INCLUDE] @0 in script folder or assets.", fileName)
                         Log.e("Script", msg)
-                        listener?.onScriptStatusChanged(msg, "Error", false)
+                        listener?.onScriptStatusChanged(msg, UiText.t("Error"), false)
                         return null // Stop interpretation
                     }
                 }
@@ -603,12 +605,12 @@ class CommandScriptManager(
                     val file = File(uri.path!!)
                     val sibling = File(file.parentFile, fileName)
                     if (sibling.exists()) {
-                        Log.d("Script", "Found sibling include: ${sibling.absolutePath}")
+                        Log.d("Script", UiText.t("Found sibling include: @0", sibling.absolutePath))
                         return sibling.readText()
                     }
                 }
             } catch (e: Exception) {
-                Log.w("Script", "Include resolution failed for $fileName: ${e.message}")
+                Log.w("Script", UiText.t("Include resolution failed for @1: @0", e.message, fileName))
             }
         }
         
@@ -652,7 +654,7 @@ class CommandScriptManager(
                     return context.contentResolver.openInputStream(target.uri)?.bufferedReader()?.use { it.readText() }
                 }
             } catch (e: Exception) {
-                Log.w("Script", "Linked folder resolution failed for $fileName")
+                Log.w("Script", UiText.t("Linked folder resolution failed for @0", fileName))
             }
         }
 
@@ -677,7 +679,7 @@ class CommandScriptManager(
                     if (sibling.exists()) return sibling.readText()
                 }
             } catch (e: Exception) {
-                Log.w("Script", "Local resolution failed for $fileName: ${e.message}")
+                Log.w("Script", UiText.t("Local resolution failed for @1: @0", e.message, fileName))
             }
         }
 

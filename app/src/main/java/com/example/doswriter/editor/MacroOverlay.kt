@@ -1,5 +1,7 @@
 package com.example.doswriter.editor
 
+import com.example.doswriter.UiText
+
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -213,8 +215,8 @@ class MacroOverlay @JvmOverloads constructor(
         // Title
         textPaint.color = if (isEinkMode) Color.BLACK else Color.LTGRAY
         textPaint.isFakeBoldText = true
-        val title = if (isContextMode) "SELECT MACRO CONTEXT" else if (isPickerOnly) "PASTE TEXT MACRO [$activeContextName]" else "TEXT MACRO CONSOLE [$activeContextName]"
-        canvas.drawText(title, startX, currentY, textPaint)
+        val title = if (isContextMode) UiText.t("SELECT MACRO CONTEXT") else if (isPickerOnly) UiText.t("PASTE TEXT MACRO [@0]", activeContextName) else UiText.t("TEXT MACRO CONSOLE [@0]", activeContextName)
+        canvas.drawLabel(title, startX, currentY, textPaint)
         textPaint.isFakeBoldText = false
         currentY += itemHeight * 0.8f
 
@@ -234,7 +236,7 @@ class MacroOverlay @JvmOverloads constructor(
         textPaint.strokeWidth = oldStroke
 
         // List
-        val activeList = if (isContextMode) contextList else (listOf("[CHANGE CONTEXT]") + macroList)
+        val activeList = if (isContextMode) contextList else (listOf(UiText.t("[CHANGE CONTEXT]")) + macroList)
         
         // Handle Scrolling
         maxVisibleItems = if (!isContextMode && !isPickerOnly) 4 else 6
@@ -264,9 +266,9 @@ class MacroOverlay @JvmOverloads constructor(
         textPaint.color = if (isEinkMode) Color.GRAY else Color.DKGRAY
         val oldTextSize = textPaint.textSize
         textPaint.textSize = oldTextSize * 0.65f
-        val help = if (isContextMode) "[Enter] Select Context | [A] Add Context | [Arrows] Navigate | [Esc] Back"
-                   else "[Enter] OK | [Arrows] Select | [Esc] Cancel"
-        canvas.drawText(help, startX, boxBottom - (h * 0.03f), textPaint)
+        val help = if (isContextMode) UiText.t("[Enter] Select Context | [A] Add Context | [Arrows] Navigate | [Esc] Back")
+                   else UiText.t("[Enter] OK | [Arrows] Select | [Esc] Cancel")
+        canvas.drawLabel(help, startX, boxBottom - (h * 0.03f), textPaint)
         textPaint.textSize = oldTextSize
     }
 }

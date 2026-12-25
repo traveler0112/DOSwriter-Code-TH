@@ -1,11 +1,13 @@
 package com.example.doswriter.logic.hal
 
+import com.example.doswriter.UiText
+
 import android.app.Activity
 
 class GenericAndroidProvider : HardwareProvider {
     private var currentBrightness = -1f // -1 means system default
 
-    override fun getProviderName(): String = "Generic Android"
+    override fun getProviderName(): String = UiText.t("Generic Android")
 
     override fun adjustBrightness(delta: Float, activity: Activity) {
         val lp = activity.window.attributes
@@ -43,6 +45,6 @@ class GenericAndroidProvider : HardwareProvider {
     }
 
     override fun getDiagnosticInfo(): String {
-        return "SDK: Android Native\nRefresh: Not Supported\nStatus: Active"
+        return UiText.t("SDK: Android Native\nRefresh: Not Supported\nStatus: Active")
     }
 }

@@ -1,5 +1,7 @@
 package com.example.doswriter.editor
 
+import com.example.doswriter.UiText
+
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -231,7 +233,7 @@ class HelpOverlay @JvmOverloads constructor(
                     val imgIndent = (currentMaxWidth - targetWidth) / 2f
                     targetList.add(RenderedBlock(null, imgIndent, bmp, null, h))
                 } else {
-                    targetList.add(RenderedBlock(null, 0f, null, "Image not found: $path", 40f))
+                    targetList.add(RenderedBlock(null, 0f, null, UiText.t("Image not found: @0", path), 40f))
                 }
                 return
             }

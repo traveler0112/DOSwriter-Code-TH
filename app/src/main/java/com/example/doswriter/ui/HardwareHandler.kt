@@ -1,5 +1,7 @@
 package com.example.doswriter.ui
 
+import com.example.doswriter.UiText
+
 import android.content.Context
 import android.content.res.Configuration
 import android.util.Log
@@ -27,14 +29,14 @@ internal fun MainActivity.saveKeyboardConfig(name: String) {
     val json = Gson().toJson(config)
     val file = java.io.File(getExternalFilesDir(null), "kb_config_$name.json")
     file.writeText(json)
-    showStatusToast("Keyboard config '$name' saved")
+    showStatusToast(UiText.t("Keyboard config '@0' saved", name))
 }
 
 internal fun MainActivity.loadKeyboardConfig(name: String) {
     try {
         val file = java.io.File(getExternalFilesDir(null), "kb_config_$name.json")
         if (!file.exists()) {
-            showStatusToast("Config '$name' not found")
+            showStatusToast(UiText.t("Config '@0' not found", name))
             return
         }
         val json = file.readText()
@@ -46,9 +48,9 @@ internal fun MainActivity.loadKeyboardConfig(name: String) {
         loadKeyboardLayout("en_$tag.json")
 
         updateKeyboardHeight()
-        showStatusToast("Keyboard config '$name' loaded")
+        showStatusToast(UiText.t("Keyboard config '@0' loaded", name))
     } catch (e: Exception) {
-        showStatusToast("Error loading config: ${e.message}")
+        showStatusToast(UiText.t("Error loading config: @0", e.message))
     }
 }
 
@@ -56,12 +58,12 @@ internal fun MainActivity.showLoadKeyboardConfigMenu() {
     val dir = getExternalFilesDir(null)
     val files = dir?.listFiles { _, name -> name.startsWith("kb_config_") && name.endsWith(".json") }
     if (files.isNullOrEmpty()) {
-        showStatusToast("No saved keyboard configs found")
+        showStatusToast(UiText.t("No saved keyboard configs found"))
         showVirtualKeyboardSettingsMenu()
         return
     }
     val options = files.map { it.name.removePrefix("kb_config_").removeSuffix(".json") }
-    selectionOverlay.show("Load Keyboard Config", options, 0, { index ->
+    selectionOverlay.show(UiText.t("Load Keyboard Config"), options, 0, { index ->
         loadKeyboardConfig(options[index])
         showVirtualKeyboardSettingsMenu()
     }, { showVirtualKeyboardSettingsMenu() })
@@ -76,14 +78,14 @@ internal fun MainActivity.applyKeyboardSettingsGlobally() {
         b.keyboardHeight = bufferManager.keyboardHeight
     }
     bufferManager.saveBuffers()
-    showStatusToast("Keyboard settings applied to all buffers")
+    showStatusToast(UiText.t("Keyboard settings applied to all buffers"))
 }
 
 internal fun MainActivity.runTypewriterDemo() {
     val buffer = bufferManager.getCurrentBuffer()
     val text = buffer.getCleanText()
     if (text.isEmpty()) {
-        Toast.makeText(this, "Buffer is empty", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, UiText.t("Buffer is empty"), Toast.LENGTH_SHORT).show()
         return
     }
 
@@ -115,7 +117,7 @@ internal fun MainActivity.runTypewriterDemo() {
     demoHandler.removeCallbacks(demoRunnable)
     demoHandler.postDelayed(demoRunnable, 500)
     
-    showStatusToast("Typewriter Mode Demo. Press Esc to quit.", Toast.LENGTH_LONG)
+    showStatusToast(UiText.t("Typewriter Mode Demo. Press Esc to quit."), Toast.LENGTH_LONG)
 }
 
 internal fun MainActivity.stopTypewriterDemo() {
@@ -141,8 +143,8 @@ internal fun MainActivity.stopTypewriterDemo() {
     targetView.invalidate()
     updateStatus()
     
-    val status = if (targetView.isTypewriterActive()) "ON" else "OFF"
-    showStatusToast("Demo Stopped. Typewriter Mode: $status")
+    val status = if (targetView.isTypewriterActive()) UiText.t("ON") else UiText.t("OFF")
+    showStatusToast(UiText.t("Demo Stopped. Typewriter Mode: @0", status))
 }
 
 internal fun MainActivity.updateVirtualKeyboardDetection() {
@@ -208,8 +210,8 @@ internal fun MainActivity.toggleVirtualKeyboard() {
         hideSystemKeyboard()
     }
 
-    val status = if (isVirtualKeyboardEnabled) "ON" else "OFF"
-    Toast.makeText(this, "DOSwriter Keyboard: $status", Toast.LENGTH_SHORT).show()
+    val status = if (isVirtualKeyboardEnabled) UiText.t("ON") else UiText.t("OFF")
+    Toast.makeText(this, UiText.t("DOSwriter Keyboard: @0", status), Toast.LENGTH_SHORT).show()
     bufferManager.saveBuffers()
 }
 
@@ -217,8 +219,8 @@ internal fun MainActivity.togglePredictiveText() {
     isPredictiveModeEnabled = !isPredictiveModeEnabled
     predictiveConsoleView.visibility = if (isPredictiveModeEnabled) View.VISIBLE else View.GONE
     if (!isPredictiveModeEnabled) predictiveConsoleView.updateComposing("")
-    val status = if (isPredictiveModeEnabled) "ON" else "OFF"
-    Toast.makeText(this, "Predictive Text: $status", Toast.LENGTH_SHORT).show()
+    val status = if (isPredictiveModeEnabled) UiText.t("ON") else UiText.t("OFF")
+    Toast.makeText(this, UiText.t("Predictive Text: @0", status), Toast.LENGTH_SHORT).show()
 }
 
 internal fun MainActivity.commitPredictiveText() {
@@ -280,7 +282,7 @@ internal fun MainActivity.loadKeyboardLayout(filename: String) {
         internalKeyboardView.keyboardTag = filename.substringAfter("_").substringBefore(".")
     } catch (e: Exception) { 
         Log.e("KeyboardView", "Error loading keyboard: ${e.message}", e)
-        Toast.makeText(this, "Keyboard Load Error: ${e.message}", Toast.LENGTH_LONG).show()
+        Toast.makeText(this, UiText.t("Keyboard Load Error: @0", e.message), Toast.LENGTH_LONG).show()
     }
 }
 
@@ -347,6 +349,12 @@ internal fun MainActivity.handleInternalKey(key: KeyDef) {
     if (activeCmd == null && activeValue == null) {
         activeCmd = key.cmd
         activeValue = key.value
+    }
+
+    if (activeCmd == "SETTINGS" && !isOverlayActive) {
+        showAppMenu(7)
+        resetKeyboardModifiers()
+        return
     }
 
     // Handle Caps Lock and Shift for characters
@@ -496,7 +504,7 @@ internal fun MainActivity.handleInternalKey(key: KeyDef) {
             "VOL_DOWN" -> (getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager).adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.ADJUST_LOWER, android.media.AudioManager.FLAG_SHOW_UI)
             "UNDO" -> commandDispatcher.dispatch(Command.Undo)
             "HELP" -> commandDispatcher.dispatch(Command.OpenHelpMenu)
-            "SETTINGS" -> showAppMenu(6)
+            "SETTINGS" -> showAppMenu(7)
             "V_KBD" -> toggleVirtualKeyboard()
             "TOGGLE_PREDICTIVE" -> togglePredictiveText()
             "KBD_NUM" -> loadKeyboardLayout("en_num.json")
@@ -515,8 +523,8 @@ internal fun MainActivity.handleInternalKey(key: KeyDef) {
                 isCtrlLocked = !isCtrlLocked
                 internalKeyboardView.ctrlActive = isCtrlLocked
                 internalKeyboardView.invalidate()
-                val status = if (isCtrlLocked) "LOCKED" else "OFF"
-                showStatusToast("CTRL Lock: $status")
+                val status = if (isCtrlLocked) UiText.t("LOCKED") else UiText.t("OFF")
+                showStatusToast(UiText.t("CTRL Lock: @0", status))
             }
             "EXIT_SPLIT" -> {
                 if (isOverlayActive) {

@@ -1,5 +1,7 @@
 package com.example.doswriter.ui
 
+import com.example.doswriter.UiText
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -18,20 +20,20 @@ import kotlin.math.max
 import kotlin.math.min
 
 internal fun MainActivity.showSplitOrientationMenu() {
-    val options = listOf("Vertical (Side-by-Side)", "Horizontal (Top/Bottom)")
-    selectionOverlay.show("Split Orientation", options, 0, { index ->
+    val options = listOf(UiText.t("Vertical (Side-by-Side)"), UiText.t("Horizontal (Top/Bottom)"))
+    selectionOverlay.show(UiText.t("Split Orientation"), options, 0, { index ->
         splitOrientation = if (index == 0) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
         
         val currentBuffer = bufferManager.getCurrentBuffer()
         if (currentBuffer.fileName?.lowercase()?.endsWith(".md") == true) {
-            showStatusToast("Markdown Mode")
+            showStatusToast(UiText.t("Markdown Mode"))
             enterSplitMode(bufferManager.currentBufferIndex, bufferManager.currentBufferIndex)
             rightEditorView.forceMarkdownRender = true
             rightEditorView.scrollYOffset = leftEditorView.scrollYOffset
             rightEditorView.invalidate()
         } else {
-            val bufferOptions = (0 until 8).map { "B${it+1}: ${bufferManager.getBufferAt(it).fileName ?: "Empty"}" }
-            selectionOverlay.show("Compare with (Second Panel):", bufferOptions, 0, { bufferIdx ->
+            val bufferOptions = (0 until 8).map { "B${it+1}: ${bufferManager.getBufferAt(it).fileName ?: UiText.t("Empty")}" }
+            selectionOverlay.show(UiText.t("Compare with (Second Panel):"), bufferOptions, 0, { bufferIdx ->
                 enterSplitMode(bufferManager.currentBufferIndex, bufferIdx)
             }, { showSplitOrientationMenu() })
         }
@@ -64,7 +66,7 @@ internal fun MainActivity.enterSplitMode(left: Int, right: Int) {
     
     applyTheme()
     updateStatus()
-    showStatusToast("Split Mode: B${left+1} | B${right+1}")
+    showStatusToast(UiText.t("Split Mode: B@0 | B@1", left+1, right+1))
 }
 
 internal fun MainActivity.swapSplitFocus() {
@@ -78,9 +80,9 @@ internal fun MainActivity.swapSplitFocus() {
     applyTheme()
     
     val focusMsg = if (splitOrientation == LinearLayout.VERTICAL) {
-        if (activePanel == 0) "Focus: Top" else "Focus: Bottom"
+        if (activePanel == 0) UiText.t("Focus: Top") else UiText.t("Focus: Bottom")
     } else {
-        if (activePanel == 0) "Focus: Left" else "Focus: Right"
+        if (activePanel == 0) UiText.t("Focus: Left") else UiText.t("Focus: Right")
     }
     showStatusToast(focusMsg)
 }
@@ -99,7 +101,7 @@ internal fun MainActivity.exitSplitMode() {
     bufferManager.switchBuffer(leftBufferIdx)
     applyTheme()
     updateStatus()
-    showStatusToast("Exit Split")
+    showStatusToast(UiText.t("Exit Split"))
 }
 
 internal fun MainActivity.autoSwitchMacroContext() {
@@ -126,14 +128,14 @@ internal fun MainActivity.showMacroContextPicker() {
                     editorView.invalidate()
                     editorView.scrollToCursorTop()
                     updateStatus()
-                    showStatusToast("Macro Set: $text")
+                    showStatusToast(UiText.t("Macro Set: @0", text))
                 } else {
                     macroManager.moveToTop(text)
                     bufferManager.getCurrentBuffer().insert(text)
                     editorView.invalidate()
                     editorView.scrollToCursorTop()
                     updateStatus()
-                    showStatusToast("Pasted: $text")
+                    showStatusToast(UiText.t("Pasted: @0", text))
                 }
                 macroOverlay.show(macroManager.getMacros(), macroManager.activeContext, wasConsole, this, { })
             }
@@ -143,7 +145,7 @@ internal fun MainActivity.showMacroContextPicker() {
 }
 
 internal fun MainActivity.showMacroAddContextInput() {
-    inputOverlay.show("New Context Name:", "", { name ->
+    inputOverlay.show(UiText.t("New Context Name:"), "", { name ->
         if (name.isNotEmpty()) {
             macroManager.addContext(name)
             macroManager.activeContext = name
@@ -182,7 +184,7 @@ internal fun MainActivity.performFind(query: String, all: Boolean, forward: Bool
         editorView.scrollToCursor()
         updateStatus()
     } else {
-        showStatusToast("Not found")
+        showStatusToast(UiText.t("Not found"))
     }
 }
 
@@ -200,7 +202,7 @@ internal fun MainActivity.performReplace(query: String, replacement: String, all
             pos = text.indexOf(query, pos + replacement.length, true)
             count++
         }
-        Toast.makeText(this, "Replaced $count occurrences", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, UiText.t("Replaced @0 occurrences", count), Toast.LENGTH_SHORT).show()
     } else {
         if (buffer.getSelectedText().equals(query, ignoreCase = true)) {
             buffer.replace(buffer.getSelectionRange(), replacement)
@@ -215,14 +217,14 @@ internal fun MainActivity.performThumbnailLink(uri: Uri, index: Int) {
     if (index == 10) {
         bufferManager.globalThumbnailUri = uri.toString()
         bufferManager.saveBuffers()
-        showStatusToast("Global Thumbnail set")
+        showStatusToast(UiText.t("Global Thumbnail set"))
         showBufferThumbnailsSettingsMenu()
     } else if (index in 0..7) {
         val buffer = bufferManager.getBufferAt(index)
         buffer.thumbnailUri = uri.toString()
         buffer.useThumbnail = true
         bufferManager.saveBuffers()
-        showStatusToast("Thumbnail set for B${index + 1}")
+        showStatusToast(UiText.t("Thumbnail set for B@0", index + 1))
         showSetBufferThumbnailsMenu()
     }
     pendingThumbnailBufferIdx = -1
@@ -250,7 +252,7 @@ internal fun MainActivity.showFileBrowser(mode: FileBrowserOverlay.Mode, initial
                 val existing = file.findFile(name)
                 if (existing != null) {
                     selectionOverlay.bringToFront()
-                    selectionOverlay.show("Overwrite $name?", listOf("No", "Yes"), 0, { if (it == 1) {
+                    selectionOverlay.show(UiText.t("Overwrite @0?", name), listOf(UiText.t("No"), UiText.t("Yes")), 0, { if (it == 1) {
                         buffer.fileUri = existing.uri.toString()
                         buffer.fileName = name
                         performUriSave(existing.uri)
@@ -275,29 +277,29 @@ internal fun MainActivity.showFileBrowser(mode: FileBrowserOverlay.Mode, initial
             }
         },
         onDelete = { file ->
-            val msg = if (file.isDirectory) "Delete Folder and ALL contents: ${file.name}?" else "Delete file: ${file.name}?"
+            val msg = if (file.isDirectory) UiText.t("Delete Folder and ALL contents: @0?", file.name) else UiText.t("Delete file: @0?", file.name)
             selectionOverlay.bringToFront()
-            selectionOverlay.show(msg, listOf("No", "Yes"), 0, { if (it == 1) {
+            selectionOverlay.show(msg, listOf(UiText.t("No"), UiText.t("Yes")), 0, { if (it == 1) {
                 if (file.delete()) {
-                    showStatusToast("Deleted")
+                    showStatusToast(UiText.t("Deleted"))
                     fileBrowserOverlay.refresh()
                 } else {
-                    showStatusToast("Delete failed")
+                    showStatusToast(UiText.t("Delete failed"))
                 }
             }}, {})
         },
         onNewFolder = { parent ->
             inputOverlay.bringToFront()
-            inputOverlay.show("New Folder Name:", "", { name ->
+            inputOverlay.show(UiText.t("New Folder Name:"), "", { name ->
                 if (name.isNotEmpty()) {
                     val newDir = parent.createDirectory(name)
                     if (newDir != null) {
                         workingFolderManager.lastUsedFolderUri = newDir.uri.toString()
                         workingFolderManager.saveFolders()
-                        showStatusToast("Created: $name")
+                        showStatusToast(UiText.t("Created: @0", name))
                         fileBrowserOverlay.refresh()
                     } else {
-                        showStatusToast("Failed to create folder")
+                        showStatusToast(UiText.t("Failed to create folder"))
                     }
                 }
             }, {})
@@ -312,7 +314,7 @@ internal fun MainActivity.performCloseFile() {
     editorView.suppressWatermark = false
     editorView.invalidate()
     updateStatus()
-    showStatusToast("Buffer cleared")
+    showStatusToast(UiText.t("Buffer cleared"))
 }
 
 internal fun MainActivity.handleOverlayCommand(cmd: Command) {
@@ -362,10 +364,10 @@ internal fun MainActivity.handleOverlayCommand(cmd: Command) {
         is Command.PageUp -> editorView.moveVisualLine(-bufferManager.getCurrentBuffer().pageLength, cmd.selecting)
         is Command.PageDown -> editorView.moveVisualLine(bufferManager.getCurrentBuffer().pageLength, cmd.selecting)
         Command.RequestClearBuffer -> {
-            selectionOverlay.show("Clear current buffer?", listOf("No", "Yes"), 1, { if (it == 1) commandDispatcher.dispatch(Command.ClearBuffer) }, {})
+            selectionOverlay.show(UiText.t("Clear current buffer?"), listOf(UiText.t("No"), UiText.t("Yes")), 1, { if (it == 1) commandDispatcher.dispatch(Command.ClearBuffer) }, {})
         }
         Command.RequestExit -> {
-            selectionOverlay.show("Exit DOSwriter?", listOf("No", "Yes"), 1, { if (it == 1) finish() }, {})
+            selectionOverlay.show(UiText.t("Exit DOSwriter?"), listOf(UiText.t("No"), UiText.t("Yes")), 1, { if (it == 1) finish() }, {})
         }
         Command.MinimizeApp -> {
             moveTaskToBack(true)
@@ -395,16 +397,16 @@ internal fun MainActivity.handleOverlayCommand(cmd: Command) {
                     putExtra(android.content.Intent.EXTRA_TEXT, text)
                     type = "text/plain"
                 }
-                startActivity(android.content.Intent.createChooser(sendIntent, "Share Buffer Content"))
+                startActivity(android.content.Intent.createChooser(sendIntent, UiText.t("Share Buffer Content")))
             } else {
-                showStatusToast("Buffer is empty")
+                showStatusToast(UiText.t("Buffer is empty"))
             }
         }
         Command.CopyBufferToSystem -> {
             val text = bufferManager.getCurrentBuffer().getCleanText()
             val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             clipboard.setPrimaryClip(ClipData.newPlainText("DOSwriter", text))
-            showStatusToast("Buffer copied to system")
+            showStatusToast(UiText.t("Buffer copied to system"))
         }
         Command.FullRefresh -> {
             hardwareProvider.performFullRefresh(this)
@@ -415,12 +417,12 @@ internal fun MainActivity.handleOverlayCommand(cmd: Command) {
         Command.AddBookmark -> {
             bufferManager.getCurrentBuffer().addBookmark()
             editorView.invalidate()
-            showStatusToast("Bookmark added")
+            showStatusToast(UiText.t("Bookmark added"))
             bufferManager.saveBuffers()
         }
         Command.OpenBookmarkMenu -> {
             val buffer = bufferManager.getCurrentBuffer()
-            val options = buffer.bookmarks.map { "[BK] ${buffer.getLineText(it)}" }
+            val options = buffer.bookmarks.map { UiText.t("[BK] @0", buffer.getLineText(it)) }
             selectionOverlay.show("Bookmarks", options, buffer.bookmarks.size - 1, { index ->
                 if (index in buffer.bookmarks.indices) {
                     buffer.setCursor(buffer.bookmarks[index], false)
@@ -445,15 +447,15 @@ internal fun MainActivity.handleOverlayCommand(cmd: Command) {
             if (bufferManager.getCurrentBuffer().recollapseLastExpansion()) {
                 editorView.invalidate()
                 bufferManager.saveBuffers()
-                showStatusToast("Expansion recollapsed")
+                showStatusToast(UiText.t("Expansion recollapsed"))
             } else {
-                showStatusToast("No expansions to recollapse")
+                showStatusToast(UiText.t("No expansions to recollapse"))
             }
         }
         Command.OpenFoldMenu -> {
             val buffer = bufferManager.getCurrentBuffer()
             val options = buffer.folds.map { "[+] ${buffer.getText().substring(it.start, min(it.start + 20, it.end + 1)).replace("\n", " ")}..." }
-            selectionOverlay.show("Collapsed Text", options, 0, { buffer.removeFold(it); editorView.invalidate(); bufferManager.saveBuffers() }, {})
+            selectionOverlay.show(UiText.t("Collapsed Text"), options, 0, { buffer.removeFold(it); editorView.invalidate(); bufferManager.saveBuffers() }, {})
         }
         Command.OpenFileBrowser -> {
             val folders = workingFolderManager.getFolders()
@@ -464,20 +466,20 @@ internal fun MainActivity.handleOverlayCommand(cmd: Command) {
 
             if (activeFolders.isEmpty() && !hasHost) {
                 isRedirectedFromFileMenu = true
-                showStatusToast("Link Working Folder to use DOSwriter File Browser or to Select System Browser", length = android.widget.Toast.LENGTH_LONG)
+                showStatusToast(UiText.t("Link Working Folder to use DOSwriter File Browser or to Select System Browser"), length = android.widget.Toast.LENGTH_LONG)
                 showFileManagerSettingsMenu()
             } else {
                 val options = mutableListOf<String>()
                 val actions = mutableListOf<() -> Unit>()
 
                 activeFolders.forEach { f ->
-                    options.add("[FILE] ${f.name}")
+                    options.add(UiText.t("[FILE] @0", f.name))
                     actions.add { showFileBrowser(FileBrowserOverlay.Mode.BROWSE, f.path, null) }
                 }
 
                 if (hasHost) {
-                    val remoteName = bufferManager.syncHost.ifEmpty { "Remote Server" }
-                    options.add("[REMOTE] $remoteName")
+                    val remoteName = bufferManager.syncHost.ifEmpty { UiText.t("Remote Server") }
+                    options.add(UiText.t("[REMOTE] @0", remoteName))
                     actions.add {
                         if (!syncManager.isConnected()) {
                             syncManager.connect()
@@ -491,7 +493,7 @@ internal fun MainActivity.handleOverlayCommand(cmd: Command) {
                 if (options.size == 1) {
                     actions[0]()
                 } else {
-                    selectionOverlay.show("Select File Browser", options, 0, { index ->
+                    selectionOverlay.show(UiText.t("Select File Browser"), options, 0, { index ->
                         actions[index]()
                     }, {})
                 }
@@ -500,7 +502,7 @@ internal fun MainActivity.handleOverlayCommand(cmd: Command) {
         Command.OpenOutlineSelection -> {
             val buffer = bufferManager.getCurrentBuffer()
             if (buffer.isDirty) {
-                selectionOverlay.show("Save changes before opening Outline?", listOf("Save", "Discard", "Cancel"), 0, {
+                selectionOverlay.show(UiText.t("Save changes before opening Outline?"), listOf(UiText.t("Save"), UiText.t("Discard"), UiText.t("Cancel")), 0, {
                     when(it) {
                         0 -> { 
                             if (buffer.fileUri != null) performUriSave(Uri.parse(buffer.fileUri)) 
@@ -557,7 +559,7 @@ internal fun MainActivity.handleOverlayCommand(cmd: Command) {
                 }
 
                 if (initialDir == null) {
-                    showStatusToast("Please Link Working Folder in Settings first")
+                    showStatusToast(UiText.t("Please Link Working Folder in Settings first"))
                     showFileManagerSettingsMenu()
                 } else {
                     showFileBrowser(FileBrowserOverlay.Mode.SAVE_AS, initialDir, buffer.fileName ?: "new_file.txt")
@@ -573,7 +575,7 @@ internal fun MainActivity.handleOverlayCommand(cmd: Command) {
         }
         Command.RequestClearOutline -> {
             if (outlineManager.isDirty) {
-                selectionOverlay.show("Clear Outline? Unsaved changes will be lost.", listOf("No", "Yes"), 0, { if (it == 1) commandDispatcher.dispatch(Command.ClearOutline) }, {})
+                selectionOverlay.show(UiText.t("Clear Outline? Unsaved changes will be lost."), listOf(UiText.t("No"), UiText.t("Yes")), 0, { if (it == 1) commandDispatcher.dispatch(Command.ClearOutline) }, {})
             } else {
                 commandDispatcher.dispatch(Command.ClearOutline)
             }
@@ -581,12 +583,12 @@ internal fun MainActivity.handleOverlayCommand(cmd: Command) {
         Command.ClearOutline -> {
             outlineManager.clear()
             outlineOverlay.refresh()
-            showStatusToast("Outline cleared")
+            showStatusToast(UiText.t("Outline cleared"))
         }
         
         Command.OpenSplitMenu -> {
             if (isSplitActive) {
-                showStatusToast("Split already active")
+                showStatusToast(UiText.t("Split already active"))
             } else {
                 showSplitOrientationMenu()
             }
@@ -621,14 +623,14 @@ internal fun MainActivity.handleOverlayCommand(cmd: Command) {
             if (b.fileName?.lowercase()?.endsWith(".md") == true) {
                 if (isSplitActive && leftBufferIdx == rightBufferIdx) {
                     rightEditorView.invalidate()
-                    showStatusToast("Markdown Mode")
+                    showStatusToast(UiText.t("Markdown Mode"))
                 } else {
                     b.isMarkdownMode = !b.isMarkdownMode
                     editorView.invalidate()
-                    if (b.isMarkdownMode) showStatusToast("Markdown Mode")
+                    if (b.isMarkdownMode) showStatusToast(UiText.t("Markdown Mode"))
                 }
             } else {
-                showStatusToast("Not a Markdown file")
+                showStatusToast(UiText.t("Not a Markdown file"))
             }
         }
         is Command.ForceMarkdownRender -> {
@@ -638,13 +640,13 @@ internal fun MainActivity.handleOverlayCommand(cmd: Command) {
         }
         Command.ToggleTypewriterMode -> {
             editorView.toggleTypewriterMode()
-            val status = if (editorView.isTypewriterActive()) "ON" else "OFF"
-            showStatusToast("Typewriter Mode: $status")
+            val status = if (editorView.isTypewriterActive()) UiText.t("ON") else UiText.t("OFF")
+            showStatusToast(UiText.t("Typewriter Mode: @0", status))
         }
         Command.OpenTypewriterSettings -> showTypewriterModeMenu()
         Command.RecenterTypewriter -> {
             editorView.recenterTypewriter()
-            showStatusToast("Typewriter Focused")
+            showStatusToast(UiText.t("Typewriter Focused"))
         }
         Command.OpenFind -> {
             searchOverlay.findText.setLength(0)
@@ -665,7 +667,7 @@ internal fun MainActivity.handleOverlayCommand(cmd: Command) {
         }
         Command.OpenFile -> {
             if (bufferManager.currentBufferIndex == 8) {
-                showStatusToast("Cannot open files in Scratchpad")
+                showStatusToast(UiText.t("Cannot open files in Scratchpad"))
             } else {
                 if (bufferManager.useWorkstationFileBrowser) {
                     var initialDir = workingFolderManager.lastUsedFolderUri ?: workingFolderManager.currentFolder?.path
@@ -679,7 +681,7 @@ internal fun MainActivity.handleOverlayCommand(cmd: Command) {
                     }
 
                     if (initialDir == null) {
-                        showStatusToast("Please Link Working Folder in Settings first")
+                        showStatusToast(UiText.t("Please Link Working Folder in Settings first"))
                         showFileManagerSettingsMenu()
                     } else {
                         showFileBrowser(FileBrowserOverlay.Mode.OPEN, initialDir, null)
@@ -693,9 +695,9 @@ internal fun MainActivity.handleOverlayCommand(cmd: Command) {
         Command.OpenRecentFiles -> {
             if (bufferManager.useWorkstationFileBrowser) {
                 val recents = recentFileManager.getRecentFiles()
-                if (recents.isEmpty()) { showStatusToast("No recent files"); return }
+                if (recents.isEmpty()) { showStatusToast(UiText.t("No recent files")); return }
                 val options = recents.map { it.name }
-                selectionOverlay.show("Recent Files", options, 0, { index ->
+                selectionOverlay.show(UiText.t("Recent Files"), options, 0, { index ->
                     val entry = recents[index]
                     if (entry.isRemote) syncManager.openRemoteFile(entry.path)
                     else handleDocumentOpened(Uri.parse(entry.path))
@@ -707,7 +709,7 @@ internal fun MainActivity.handleOverlayCommand(cmd: Command) {
         Command.CloseFile -> {
             val buffer = bufferManager.getCurrentBuffer()
             if (buffer.isDirty && buffer.getCleanText().isNotEmpty()) {
-                selectionOverlay.show("Unsaved changes. Close buffer?", listOf("No", "Save & Close", "Close Anyway"), 0, {
+                selectionOverlay.show(UiText.t("Unsaved changes. Close buffer?"), listOf(UiText.t("No"), UiText.t("Save & Close"), UiText.t("Close Anyway")), 0, {
                     when(it) {
                         1 -> {
                             if (buffer.fileUri != null) {
@@ -717,7 +719,7 @@ internal fun MainActivity.handleOverlayCommand(cmd: Command) {
                                 if (bufferManager.useWorkstationFileBrowser) {
                                     val initialDir = workingFolderManager.lastUsedFolderUri ?: workingFolderManager.currentFolder?.path
                                     if (initialDir == null) {
-                                        showStatusToast("Please Link Working Folder in Settings first")
+                                        showStatusToast(UiText.t("Please Link Working Folder in Settings first"))
                                         showFileManagerSettingsMenu()
                                     } else {
                                         showFileBrowser(FileBrowserOverlay.Mode.SAVE_AS, initialDir, buffer.fileName ?: "new_file.txt", onSuccess = {
@@ -739,11 +741,11 @@ internal fun MainActivity.handleOverlayCommand(cmd: Command) {
         Command.CloseAll -> handleCloseAll()
         Command.OpenPublishMenu -> {
             val exportOptions = listOf(
-                "Standard PDF Compile (A4)", 
-                "Manuscript Format PDF (WYSWYG)",
-                "8-in-1 Mini-Book (Landscape)"
+                UiText.t("Standard PDF Compile (A4)"),
+                UiText.t("Manuscript Format PDF (WYSWYG)"),
+                UiText.t("8-in-1 Mini-Book (Landscape)")
             )
-            selectionOverlay.show("PUBLISH", exportOptions, currentPdfFormat, { formatIdx ->
+            selectionOverlay.show(UiText.t("PUBLISH"), exportOptions, currentPdfFormat, { formatIdx ->
                 currentPdfFormat = formatIdx
                 commandDispatcher.dispatch(Command.InstantPdf)
             }, {})
@@ -754,8 +756,8 @@ internal fun MainActivity.handleOverlayCommand(cmd: Command) {
             
             when (currentPdfFormat) {
                 0 -> {
-                    val options = (0 until 8).map { bufferManager.getBufferAt(it).fileName ?: "Buffer ${it + 1}" }
-                    multiSelectionOverlay.show("Standard PDF Export", options) { 
+                    val options = (0 until 8).map { bufferManager.getBufferAt(it).fileName ?: UiText.t("Buffer @0", it + 1) }
+                    multiSelectionOverlay.show(UiText.t("Standard PDF Export"), options) {
                         if (it.isNotEmpty()) { 
                             selectedBuffersForPdf = it; 
                             createPdfLauncher.launch("compiled_buffers.pdf") 
@@ -779,7 +781,7 @@ internal fun MainActivity.handleOverlayCommand(cmd: Command) {
         is Command.OpenAppMenu -> {
             if (cmd.index == 0 && workingFolderManager.currentFolder == null) {
                 isRedirectedFromFileMenu = true
-                showStatusToast("Link Working Folder to use DOSwriter File Browser or to Select System Browser", length = android.widget.Toast.LENGTH_LONG)
+                showStatusToast(UiText.t("Link Working Folder to use DOSwriter File Browser or to Select System Browser"), length = android.widget.Toast.LENGTH_LONG)
                 showFileManagerSettingsMenu()
             } else {
                 showAppMenu(cmd.index)
@@ -816,19 +818,19 @@ internal fun MainActivity.handleOverlayCommand(cmd: Command) {
             if (selectionOverlay.visibility == View.VISIBLE && selectionOverlay.getTitle() == "SETTINGS") {
                 handleOverlayCommand(Command.OverlayCancel)
             } else {
-                showAppMenu(6)
+                showAppMenu(7)
             }
         }
         Command.OpenSyncMenu -> showSyncMenu()
         Command.DisplayTheme -> {
             val b = bufferManager.getCurrentBuffer()
             val theme = themes[if (isDaytime()) b.dayThemeIndex else b.nightThemeIndex]
-            val modeLabel = if (isDaytime()) "Day" else "Night"
-            showStatusToast("Theme ($modeLabel): ${theme.name}", force = true)
+            val modeLabel = if (isDaytime()) UiText.t("Day") else UiText.t("Night")
+            showStatusToast(UiText.t("Theme (@1): @0", if (theme in baseThemes) UiText.t(theme.name) else theme.name, modeLabel), force = true)
         }
         Command.DisplayFont -> {
             val b = bufferManager.getCurrentBuffer()
-            showStatusToast("Font: ${b.fontType}", force = true)
+            showStatusToast(UiText.t("Font: @0", b.fontType), force = true)
         }
         Command.OpenScriptConsole -> scriptConsoleOverlay.show(bufferManager.scriptHistory) { line ->
             commandDispatcher.dispatch(Command.ExecuteScriptLine(line))
@@ -887,7 +889,7 @@ internal fun MainActivity.handleOverlayCommand(cmd: Command) {
                     if (idx in folders.indices) {
                         val f = folders[idx]
                         imageFolderManager.currentFolder = f
-                        showStatusToast("Current Image Folder: ${f.name}")
+                        showStatusToast(UiText.t("Current Image Folder: @0", f.name))
                         handleOverlayCommand(Command.OverlayCancel)
                     }
                 } else {
@@ -946,7 +948,7 @@ internal fun MainActivity.handleOverlayCommand(cmd: Command) {
         is Command.ClearBufferAtIndex -> {
             if (cmd.index in 0 until bufferManager.getBufferCount()) {
                 bufferManager.getBufferAt(cmd.index).clear()
-                showStatusToast("Buffer ${cmd.index + 1} cleared")
+                showStatusToast(UiText.t("Buffer @0 cleared", cmd.index + 1))
                 if (bufferManager.currentBufferIndex == cmd.index) {
                     suppressWatermark = true
                     editorView.suppressWatermark = true
@@ -973,20 +975,20 @@ internal fun MainActivity.handleOverlayCommand(cmd: Command) {
                                     viewerFiles = files.toMutableList()
                                     viewerIndex = 0
                                     isViewerRemote = false
-                                    showStatusToast("Loaded ${files.size} images from ${f.name}")
+                                    showStatusToast(UiText.t("Loaded @0 images from @1", files.size, f.name))
                                 } else {
-                                    showStatusToast("No images found in ${f.name}")
+                                    showStatusToast(UiText.t("No images found in @0", f.name))
                                 }
                             } else {
-                                showStatusToast("Folder ${f.name} not found or inaccessible")
+                                showStatusToast(UiText.t("Folder @0 not found or inaccessible", f.name))
                             }
                         } catch (e: Exception) {
-                            Log.e("Slideshow", "Error loading from current folder", e)
-                            showStatusToast("Error accessing folder: ${e.message}")
+                            Log.e(UiText.t("Slideshow"), UiText.t("Error loading from current folder"), e)
+                            showStatusToast(UiText.t("Error accessing folder: @0", e.message))
                         }
                     } else {
                         isViewerRemote = true
-                        showStatusToast("Connecting to Remote Folder: ${f.name}...")
+                        showStatusToast(UiText.t("Connecting to Remote Folder: @0...", f.name))
                         syncManager.fetchRemoteFileList(f.path) { items ->
                             val images = items.filter { !it.isDir && (it.name.lowercase().endsWith(".jpg") || it.name.lowercase().endsWith(".jpeg") || it.name.lowercase().endsWith(".png") || it.name.lowercase().endsWith(".gif")) }
                             if (images.isNotEmpty()) {
@@ -995,13 +997,13 @@ internal fun MainActivity.handleOverlayCommand(cmd: Command) {
                                 loadViewerImage()
                                 toggleSlideshow()
                             } else {
-                                showStatusToast("No images in remote folder ${f.name}")
+                                showStatusToast(UiText.t("No images in remote folder @0", f.name))
                             }
                         }
                         return 
                     }
                 } else {
-                    showStatusToast("No Current Image Folder set. Use Ctrl-Alt-I.")
+                    showStatusToast(UiText.t("No Current Image Folder set. Use Ctrl-Alt-I."))
                 }
             }
             
@@ -1035,19 +1037,19 @@ internal fun MainActivity.handleOverlayCommand(cmd: Command) {
         }
         Command.OpenPdfGotoMenu -> {
             val maxPages = editorView.getPdfPageCount()
-            inputOverlay.show("Go to Page (1-$maxPages):", "", { input ->
+            inputOverlay.show(UiText.t("Go to Page (1-@0):", maxPages), "", { input ->
                 val page = input.toIntOrNull()
                 if (page != null && page in 1..maxPages) {
                     commandDispatcher.dispatch(Command.PdfGotoPage(page - 1))
                 } else {
-                    showStatusToast("Invalid page number")
+                    showStatusToast(UiText.t("Invalid page number"))
                 }
             }, { })
         }
         Command.PdfReset -> {
             editorView.pdfReset()
             updateStatus()
-            showStatusToast("PDF View Reset")
+            showStatusToast(UiText.t("PDF View Reset"))
         }
         Command.AddPdfFavorite -> showPdfFavoriteAddInput()
         is Command.AddPdfFavoriteNamed -> performPdfFavoriteAdd(cmd.identifier)
@@ -1073,10 +1075,10 @@ internal fun MainActivity.handleOverlayCommand(cmd: Command) {
                 !currentBuf.getCleanText().isEmpty()
             }
             if (!hasContent) {
-                Toast.makeText(this, "No content to paginate", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, UiText.t("No content to paginate"), Toast.LENGTH_SHORT).show()
             } else {
-                val options = listOf("1. Layout View (4 or 8-page grid)", "2. Filmstrip View (Single page)", "Cancel")
-                selectionOverlay.show("Manuscript Viewer", options, 0, {
+                val options = listOf(UiText.t("1. Layout View (4 or 8-page grid)"), UiText.t("2. Filmstrip View (Single page)"), UiText.t("Cancel"))
+                selectionOverlay.show(UiText.t("Manuscript Viewer"), options, 0, {
                     when(it) {
                         0 -> manuscriptLayoutOverlay.show(bufferManager.getCurrentBuffer(), workingFolderUri)
                         1 -> manuscriptFilmstripOverlay.show(bufferManager.getCurrentBuffer(), workingFolderUri)
@@ -1093,7 +1095,7 @@ internal fun MainActivity.handleOverlayCommand(cmd: Command) {
                 !currentBuf.getCleanText().isEmpty()
             }
             if (!hasContent) {
-                showStatusToast("No content to paginate")
+                showStatusToast(UiText.t("No content to paginate"))
             } else {
                 manuscriptFilmstripOverlay.show(bufferManager.getCurrentBuffer(), workingFolderUri)
             }
@@ -1107,7 +1109,7 @@ internal fun MainActivity.handleOverlayCommand(cmd: Command) {
                 !currentBuf.getCleanText().isEmpty()
             }
             if (!hasContent) {
-                showStatusToast("No content to paginate")
+                showStatusToast(UiText.t("No content to paginate"))
             } else {
                 manuscriptLayoutOverlay.show(bufferManager.getCurrentBuffer(), workingFolderUri)
             }
@@ -1116,10 +1118,10 @@ internal fun MainActivity.handleOverlayCommand(cmd: Command) {
         Command.OpenWorkspaceLayout -> workspaceLayoutOverlay.show(bufferManager)
         Command.OpenExamplesMenu -> showExamplesMenu()
         Command.OpenPdfSearch -> {
-            showStatusToast("Find does not work on scanned PDFs")
+            showStatusToast(UiText.t("Find does not work on scanned PDFs"))
         }
         Command.OpenPdfFavorites -> {
-            showStatusToast("Favorites: Coming soon")
+            showStatusToast(UiText.t("Favorites: Coming soon"))
         }
 
         Command.OverlayCancel -> {
@@ -1145,7 +1147,7 @@ internal fun MainActivity.handleOverlayCommand(cmd: Command) {
                         editorView.invalidate()
                         editorView.scrollToCursorTop()
                         updateStatus()
-                        showStatusToast("Macro Added & Pasted")
+                        showStatusToast(UiText.t("Macro Added & Pasted"))
                     }
                     macroOverlay.show(macroManager.getMacros(), macroManager.activeContext, true, this, { })
                 }
@@ -1163,7 +1165,7 @@ internal fun MainActivity.handleOverlayCommand(cmd: Command) {
                         editorView.invalidate()
                         editorView.scrollToCursorTop()
                         updateStatus()
-                        showStatusToast("Pasted: $text")
+                        showStatusToast(UiText.t("Pasted: @0", text))
                     }
                     macroOverlay.show(macroManager.getMacros(), macroManager.activeContext, false, this, { })
                 }
@@ -1177,15 +1179,15 @@ internal fun MainActivity.handleOverlayCommand(cmd: Command) {
                 editorView.invalidate()
                 editorView.scrollToCursor()
                 updateStatus()
-                Toast.makeText(this, "Pasted Last Macro", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, UiText.t("Pasted Last Macro"), Toast.LENGTH_SHORT).show()
             } else {
-                showStatusToast("No macro used yet")
+                showStatusToast(UiText.t("No macro used yet"))
             }
         }
         Command.MacroEdit -> {
-            inputOverlay.show("Define Quick Macro:", macroText, { newText ->
+            inputOverlay.show(UiText.t("Define Quick Macro:"), macroText, { newText ->
                 macroText = newText.take(80)
-                showStatusToast("Quick Macro updated")
+                showStatusToast(UiText.t("Quick Macro updated"))
             }, { })
         }
         Command.MacroInsert -> {
@@ -1194,7 +1196,7 @@ internal fun MainActivity.handleOverlayCommand(cmd: Command) {
                 editorView.invalidate()
                 updateStatus()
             } else {
-                Toast.makeText(this, "Quick Macro empty. Ctrl + >> to edit.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, UiText.t("Quick Macro empty. Ctrl + >> to edit."), Toast.LENGTH_SHORT).show()
             }
         }
         Command.OpenMacroContextPicker -> showMacroContextPicker()
@@ -1206,12 +1208,12 @@ internal fun MainActivity.handleOverlayCommand(cmd: Command) {
                 val uri = buffer.fileUri
                 commandScriptManager.executeScript(text, uri)
             } else {
-                showStatusToast("Buffer is empty")
+                showStatusToast(UiText.t("Buffer is empty"))
             }
         }
         Command.StopScript -> {
             commandScriptManager.stopScript()
-            showStatusToast("Script Stopped")
+            showStatusToast(UiText.t("Script Stopped"))
         }
         Command.ScriptStep -> {
             commandScriptManager.step()
@@ -1241,12 +1243,12 @@ internal fun MainActivity.handleOverlayCommand(cmd: Command) {
             isStatusVisible = !isStatusVisible
             statusText.visibility = if (isStatusVisible) View.VISIBLE else View.GONE
             saveStatusVisibility()
-            val state = if (isStatusVisible) "ON" else "OFF"
-            showStatusToast("Status Bar: $state")
+            val state = if (isStatusVisible) UiText.t("ON") else UiText.t("OFF")
+            showStatusToast(UiText.t("Status Bar: @0", state))
         }
         Command.ToggleTodoWorkspace -> {
             bufferManager.toggleTodoWorkspace()
-            val mode = if (bufferManager.isTodoWorkspace) "TO-DO MODE" else "MAIN MODE"
+            val mode = if (bufferManager.isTodoWorkspace) UiText.t("TO-DO MODE") else UiText.t("MAIN MODE")
             showStatusToast(mode)
             editorView.setBuffer(bufferManager.getCurrentBuffer())
             applyTheme()
@@ -1272,13 +1274,13 @@ internal fun MainActivity.handleOverlayCommand(cmd: Command) {
                 editorView.setBuffer(buffer)
                 applyTheme()
                 updateStatus()
-                showStatusToast("Scratchpad Active")
+                showStatusToast(UiText.t("Scratchpad Active"))
             }
         }
         Command.FlushScratchpadSave -> {
             val workingFolder = workingFolderManager.currentFolder ?: workingFolderManager.getFolders().firstOrNull()
             if (workingFolder == null) {
-                selectionOverlay.show("No Working Folder set for Scratchpad Log", listOf("Link Working Folder Now", "Cancel"), 0, { sel ->
+                selectionOverlay.show(UiText.t("No Working Folder set for Scratchpad Log"), listOf(UiText.t("Link Working Folder Now"), UiText.t("Cancel")), 0, { sel ->
                     if (sel == 0) {
                         linkWorkingFolderLauncher.launch(null)
                     }
@@ -1286,18 +1288,18 @@ internal fun MainActivity.handleOverlayCommand(cmd: Command) {
             } else {
                 val folderUri = workingFolder.path
                 if (bufferManager.flushScratchpad(true, folderUri)) {
-                    val folderName = workingFolder.name ?: "Working Folder"
-                    showStatusToast("Scratchpad saved to $folderName/${bufferManager.scratchLogFilename}")
+                    val folderName = workingFolder.name ?: UiText.t("Working Folder")
+                    showStatusToast(UiText.t("Scratchpad saved to @1/@0", bufferManager.scratchLogFilename, folderName))
                     editorView.invalidate()
                     editorView.scrollToCursor()
                     updateStatus()
                 } else {
-                    showStatusToast("Error saving Scratchpad log")
+                    showStatusToast(UiText.t("Error saving Scratchpad log"))
                 }
             }
         }
         Command.FlushScratchpadNoSave -> {
-            selectionOverlay.show("Discard Scratchpad?", listOf("No", "Yes"), 1, {
+            selectionOverlay.show(UiText.t("Discard Scratchpad?"), listOf(UiText.t("No"), UiText.t("Yes")), 1, {
                 if (it == 1) {
                     bufferManager.flushScratchpad(false)
                     editorView.invalidate()
@@ -1314,7 +1316,7 @@ internal fun MainActivity.handleOverlayCommand(cmd: Command) {
             editorView.suppressWatermark = true
             editorView.invalidate()
             updateStatus()
-            showStatusToast("Buffer cleared (No watermark)")
+            showStatusToast(UiText.t("Buffer cleared (No watermark)"))
         }
         Command.HideCursor -> {
             editorView.isCursorVisible = false
@@ -1345,7 +1347,7 @@ internal fun MainActivity.performPdfFavoriteAdd(identifier: String) {
     val page = editorView.getCurrentPdfPage()
     buffer.pdfFavorites.add(com.example.doswriter.model.EditorBuffer.PdfFavorite(page, identifier))
     bufferManager.saveBuffers()
-    showStatusToast("Favorite added: $identifier")
+    showStatusToast(UiText.t("Favorite added: @0", identifier))
 }
 
 internal fun MainActivity.performPdfFavoriteSelect(index: Int) {
@@ -1354,7 +1356,7 @@ internal fun MainActivity.performPdfFavoriteSelect(index: Int) {
         val favorite = buffer.pdfFavorites[index]
         editorView.jumpToPdfPage(favorite.pageIndex)
         updateStatus()
-        showStatusToast("Jumped to ${favorite.identifier}")
+        showStatusToast(UiText.t("Jumped to @0", favorite.identifier))
     }
 }
 
@@ -1364,13 +1366,13 @@ internal fun MainActivity.performAddCollapsePattern(pattern: String) {
         buffer.collapsePatterns.add(pattern)
         bufferManager.saveBuffers()
         if (buffer.getLength() > bufferManager.patternCollapseLimit) {
-            Toast.makeText(this, "Buffer too large for auto-collapse", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, UiText.t("Buffer too large for auto-collapse"), Toast.LENGTH_SHORT).show()
         } else {
             applyCollapseToBuffer(pattern)
         }
-        showStatusToast("Pattern added")
+        showStatusToast(UiText.t("Pattern added"))
     } else {
-        showStatusToast("Pattern already exists")
+        showStatusToast(UiText.t("Pattern already exists"))
     }
 }
 
@@ -1379,7 +1381,7 @@ internal fun MainActivity.performDeleteCollapsePattern(index: Int) {
     if (index in buffer.collapsePatterns.indices) {
         buffer.collapsePatterns.removeAt(index)
         bufferManager.saveBuffers()
-        showStatusToast("Pattern deleted")
+        showStatusToast(UiText.t("Pattern deleted"))
         showPatternCollapsePicker()
     }
 }
@@ -1389,7 +1391,7 @@ internal fun MainActivity.performRenameCollapsePattern(index: Int, newPattern: S
     if (index in buffer.collapsePatterns.indices) {
         buffer.collapsePatterns[index] = newPattern
         bufferManager.saveBuffers()
-        showStatusToast("Pattern renamed")
+        showStatusToast(UiText.t("Pattern renamed"))
         showPatternCollapsePicker()
     }
 }
@@ -1401,7 +1403,7 @@ internal fun MainActivity.performCycleLineHeight() {
     editorView.setLineSpacing(values[nextIdx])
     if (isSettingsGlobal) bufferManager.applyFontToAll()
     bufferManager.saveBuffers()
-    showStatusToast("Line Spacing: ${values[nextIdx]}")
+    showStatusToast(UiText.t("Line Spacing: @0", values[nextIdx]))
 }
 
 internal fun MainActivity.performLoadNamedImage(name: String) {
@@ -1443,7 +1445,7 @@ internal fun MainActivity.performLoadNamedImage(name: String) {
     val folder = imageFolderManager.currentFolder
     if (folder == null) {
         if (!commandScriptManager.isScriptRunning()) {
-            showStatusToast("No Image Folder set for '$name'")
+            showStatusToast(UiText.t("No Image Folder set for '@0'", name))
         }
         return
     }
@@ -1461,7 +1463,7 @@ internal fun MainActivity.performLoadNamedImage(name: String) {
                 loadViewerImage()
             } else {
                 if (!commandScriptManager.isScriptRunning()) {
-                    showStatusToast("Image '$name' not found in remote folder")
+                    showStatusToast(UiText.t("Image '@0' not found in remote folder", name))
                 }
             }
         }
@@ -1478,7 +1480,7 @@ internal fun MainActivity.performLoadNamedImage(name: String) {
             loadViewerImage()
         } else {
             if (!commandScriptManager.isScriptRunning()) {
-                showStatusToast("Image '$name' not found")
+                showStatusToast(UiText.t("Image '@0' not found", name))
             }
         }
     }
@@ -1500,7 +1502,7 @@ internal fun MainActivity.performLoadNamedImageToBuffer(name: String, bufferInde
                 editorView.setBuffer(buffer)
             }
             if (!commandScriptManager.isScriptRunning()) {
-                showStatusToast("Set B${bufferIndex + 1} background to image")
+                showStatusToast(UiText.t("Set B@0 background to image", bufferIndex + 1))
             }
             return
         }
@@ -1524,7 +1526,7 @@ internal fun MainActivity.performLoadNamedImageToBuffer(name: String, bufferInde
                     editorView.setBuffer(buffer)
                 }
                 if (!commandScriptManager.isScriptRunning()) {
-                    showStatusToast("Set B${bufferIndex + 1} background to ${match.name}")
+                    showStatusToast(UiText.t("Set B@0 background to @1", bufferIndex + 1, match.name))
                 }
                 return
             }
@@ -1534,13 +1536,13 @@ internal fun MainActivity.performLoadNamedImageToBuffer(name: String, bufferInde
     val folder = imageFolderManager.currentFolder
     if (folder == null) {
         if (!commandScriptManager.isScriptRunning()) {
-            showStatusToast("No Image Folder set for '$name'")
+            showStatusToast(UiText.t("No Image Folder set for '@0'", name))
         }
         return
     }
     
     if (folder.isRemote) {
-        showStatusToast("Remote images cannot be set as buffer background yet")
+        showStatusToast(UiText.t("Remote images cannot be set as buffer background yet"))
     } else {
         val root = DocumentFile.fromTreeUri(this, Uri.parse(folder.path))
         val match = root?.listFiles()?.find { 
@@ -1555,18 +1557,18 @@ internal fun MainActivity.performLoadNamedImageToBuffer(name: String, bufferInde
                 editorView.setBuffer(buffer)
             }
             if (!commandScriptManager.isScriptRunning()) {
-                showStatusToast("Set B${bufferIndex + 1} background to ${match.name}")
+                showStatusToast(UiText.t("Set B@0 background to @1", bufferIndex + 1, match.name))
             }
         } else {
             if (!commandScriptManager.isScriptRunning()) {
-                showStatusToast("Image '$name' not found")
+                showStatusToast(UiText.t("Image '@0' not found", name))
             }
         }
     }
 }
 
 internal fun MainActivity.handleCloseAll() {
-    selectionOverlay.show("Clear ALL buffers?", listOf("No", "Yes"), 0, {
+    selectionOverlay.show(UiText.t("Clear ALL buffers?"), listOf(UiText.t("No"), UiText.t("Yes")), 0, {
         if (it == 1) {
             for (b in bufferManager.getAllBuffers()) {
                 b.clear()
@@ -1576,7 +1578,7 @@ internal fun MainActivity.handleCloseAll() {
             editorView.suppressWatermark = false
             editorView.invalidate()
             updateStatus()
-            showStatusToast("All buffers cleared")
+            showStatusToast(UiText.t("All buffers cleared"))
         }
     }, {})
 }

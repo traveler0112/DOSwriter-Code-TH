@@ -1,5 +1,7 @@
 package com.example.doswriter.editor
 
+import com.example.doswriter.UiText
+
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -138,7 +140,7 @@ class ScriptConsoleOverlay @JvmOverloads constructor(
 
         // Title
         textPaint.color = if (isEinkMode) Color.DKGRAY else Color.GRAY
-        canvas.drawText("SCRIPT CONSOLE (Single Line)", startX, currentY, textPaint)
+        canvas.drawLabel(UiText.t("SCRIPT CONSOLE (Single Line)"), startX, currentY, textPaint)
         currentY += textPaint.textSize * 1.8f
 
         // Prompt
@@ -150,7 +152,7 @@ class ScriptConsoleOverlay @JvmOverloads constructor(
         // Help
         textPaint.color = if (isEinkMode) Color.DKGRAY else Color.GRAY
         textPaint.textSize = textPaint.textSize * 0.7f
-        canvas.drawText("[Enter] Execute | [Up/Down] History | [Esc] Close", startX, currentY, textPaint)
+        canvas.drawLabel(UiText.t("[Enter] Execute | [Up/Down] History | [Esc] Close"), startX, currentY, textPaint)
         textPaint.textSize = textPaint.textSize / 0.7f
     }
 }

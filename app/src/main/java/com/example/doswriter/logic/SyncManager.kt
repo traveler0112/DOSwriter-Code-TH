@@ -1,5 +1,7 @@
 package com.example.doswriter.logic
 
+import com.example.doswriter.UiText
+
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -40,7 +42,7 @@ class SyncManager(
         val token = bufferManager.syncToken
         
         if (host.isEmpty()) {
-            onSyncEvent(Event.Error("Host IP is empty"))
+            onSyncEvent(Event.Error(UiText.t("Host IP is empty")))
             return
         }
 
@@ -71,7 +73,7 @@ class SyncManager(
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 this@SyncManager.webSocket = null
                 mainHandler.post { 
-                    onSyncEvent(Event.Error(t.message ?: "Connection failed"))
+                    onSyncEvent(Event.Error(t.message ?: UiText.t("Connection failed")))
                     onSyncEvent(Event.Disconnected)
                 }
             }
@@ -79,7 +81,7 @@ class SyncManager(
     }
 
     fun disconnect() {
-        webSocket?.close(1000, "User disconnect")
+        webSocket?.close(1000, UiText.t("User disconnect"))
         webSocket = null
     }
 
@@ -135,7 +137,7 @@ class SyncManager(
 
         client.newCall(request).enqueue(object : Callback {
             override fun onFailure(call: Call, e: java.io.IOException) {
-                mainHandler.post { onSyncEvent(Event.Error("List fetch failed: ${e.message}")) }
+                mainHandler.post { onSyncEvent(Event.Error(UiText.t("List fetch failed: @0", e.message))) }
             }
 
             override fun onResponse(call: Call, response: Response) {
@@ -153,7 +155,7 @@ class SyncManager(
                     }
                     mainHandler.post { onResult(result) }
                 } catch (e: Exception) {
-                    mainHandler.post { onSyncEvent(Event.Error("Failed to parse file list")) }
+                    mainHandler.post { onSyncEvent(Event.Error(UiText.t("Failed to parse file list"))) }
                 }
             }
         })
@@ -189,8 +191,8 @@ class SyncManager(
                         }
                     }
                     "error" -> {
-                        val err = m["error"] as? String ?: "unknown"
-                        onSyncEvent(Event.Error("Server error: $err"))
+                        val err = m["error"] as? String ?: UiText.t("unknown")
+                        onSyncEvent(Event.Error(UiText.t("Server error: @0", err)))
                     }
                 }
             }

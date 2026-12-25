@@ -1,5 +1,7 @@
 package com.example.doswriter.logic
 
+import com.example.doswriter.UiText
+
 import android.content.Context
 import java.util.UUID
 
@@ -163,11 +165,11 @@ class OutlineManager(private val context: Context) {
 
     fun deserialize(data: String) {
         val parts = data.split(";")
-        if (parts.isEmpty()) throw IllegalArgumentException("Invalid file")
+        if (parts.isEmpty()) throw IllegalArgumentException(UiText.t("Invalid file"))
         
         val version = parts[0]
         if (version != "MONKWRITE_OUTLINE_V1" && version != "MONKWRITE_OUTLINE_V2") {
-            throw IllegalArgumentException("Invalid file version")
+            throw IllegalArgumentException(UiText.t("Invalid file version"))
         }
 
         var idx = 1

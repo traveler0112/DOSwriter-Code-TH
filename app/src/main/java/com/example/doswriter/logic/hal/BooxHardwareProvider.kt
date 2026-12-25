@@ -1,5 +1,7 @@
 package com.example.doswriter.logic.hal
 
+import com.example.doswriter.UiText
+
 import android.app.Activity
 import android.content.Context
 import android.util.Log
@@ -163,9 +165,9 @@ class BooxHardwareProvider : HardwareProvider {
 
     override fun getDiagnosticInfo(): String {
         return if (sdkDetected) {
-            "SDK Status: Active\n$diagnosticMessage"
+            UiText.t("SDK Status: Active\n@0", diagnosticMessage)
         } else {
-            "SDK Status: Not Found\nMode: Standard Android Fallback"
+            UiText.t("SDK Status: Not Found\nMode: Standard Android Fallback")
         }
     }
 
