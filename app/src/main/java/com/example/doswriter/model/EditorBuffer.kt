@@ -238,8 +238,20 @@ class EditorBuffer(val id: Int) {
         invalidateCache()
     }
 
+    // Android IME offsets exclude the two display-only leading lines.
+    internal fun applyImeEdit(start: Int, end: Int, replacement: String): Boolean {
+        if (start !in 0..content.length || end !in start..content.length) return false
+        if (charLimit > 0 && content.length - (end - start) + replacement.length > charLimit) return false
+        pushUndo()
+        content.replace(start, end, replacement)
+        updateMarkersOnEdit(prefix.length + start, replacement.length - (end - start))
+        setCursor(prefix.length + start + replacement.length)
+        invalidateCache()
+        return true
+    }
+
     fun insert(text: String) {
-        if (charLimit > 0 && content.length + text.length > charLimit) return
+        if (charLimit > 0 && content.length - kotlin.math.abs(cursorPosition - selectionAnchor) + text.length > charLimit) return
         pushUndo()
         if (hasSelection()) deleteSelection()
         val insertPos = max(0, cursorPosition - prefix.length)
@@ -293,8 +305,9 @@ class EditorBuffer(val id: Int) {
         if (hasSelection()) deleteSelection()
         else if (cursorPosition < prefix.length + content.length) {
             pushUndo()
-            updateMarkersOnEdit(cursorPosition, -1)
-            content.deleteCharAt(cursorPosition - prefix.length)
+            val end = getContent().cellEnd(cursorPosition)
+            updateMarkersOnEdit(cursorPosition, cursorPosition - end)
+            content.delete(cursorPosition - prefix.length, end - prefix.length)
             invalidateCache()
         }
     }
@@ -352,8 +365,8 @@ class EditorBuffer(val id: Int) {
         }
     }
 
-    fun moveCursorLeft(selecting: Boolean = false) { setCursor(cursorPosition - 1, selecting) }
-    fun moveCursorRight(selecting: Boolean = false) { setCursor(cursorPosition + 1, selecting) }
+    fun moveCursorLeft(selecting: Boolean = false) { setCursor(getContent().cellStart(cursorPosition - 1), selecting) }
+    fun moveCursorRight(selecting: Boolean = false) { setCursor(getContent().cellEnd(cursorPosition), selecting) }
     fun moveCursorToStart(selecting: Boolean = false) { setCursor(prefix.length, selecting) }
     fun moveCursorToEnd(selecting: Boolean = false) { setCursor(prefix.length + content.length, selecting) }
     fun moveCursorToLineStart(selecting: Boolean = false) { setCursor(findLineStart(cursorPosition), selecting) }

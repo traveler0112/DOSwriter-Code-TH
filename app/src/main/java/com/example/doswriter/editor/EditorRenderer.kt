@@ -1,5 +1,6 @@
 package com.example.doswriter.editor
 
+import com.example.doswriter.model.*
 import android.graphics.*
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
@@ -404,20 +405,23 @@ internal fun EditorView.drawCursor(canvas: Canvas, x: Float, y: Float) {
 
     val hideForDemo = isDemoRunning && !settings.typewriter.isTerminalMode
 
+    val pos = b.cursorPosition
+    val cursorWidth = if (pos < b.getFullLength() && b.getCharAt(pos).isThai())
+        cellWidth(b.getContent(), pos).coerceAtLeast(1f) else charWidth
     when (settings.style) {
         EditorBuffer.CursorStyle.THIN_CARET -> if (!hideForDemo) canvas.drawRect(x, top, x + 4f, bottom, paint)
         EditorBuffer.CursorStyle.THICK_CARET -> if (!hideForDemo) canvas.drawRect(x, top, x + 10f, bottom, paint)
-        EditorBuffer.CursorStyle.BLOCK -> if (!hideForDemo) canvas.drawRect(x, top, x + charWidth, bottom, paint)
-        EditorBuffer.CursorStyle.UNDERLINE -> if (!hideForDemo) canvas.drawRect(x, bottom - 6f, x + charWidth, bottom, paint)
+        EditorBuffer.CursorStyle.BLOCK -> if (!hideForDemo) canvas.drawRect(x, top, x + cursorWidth, bottom, paint)
+        EditorBuffer.CursorStyle.UNDERLINE -> if (!hideForDemo) canvas.drawRect(x, bottom - 6f, x + cursorWidth, bottom, paint)
         EditorBuffer.CursorStyle.INVERTED -> {
-            if (!hideForDemo) canvas.drawRect(x, top, x + charWidth, bottom, paint)
+            if (!hideForDemo) canvas.drawRect(x, top, x + cursorWidth, bottom, paint)
             val text = b.getContent()
             if (b.cursorPosition < text.length) {
                 val char = text[b.cursorPosition]
                 if (char != '\n') {
                     val oldColor = textPaint.color
                     textPaint.color = backgroundPaint.color
-                    canvas.drawText(char.toString(), x, y, textPaint)
+                    drawCell(canvas, text, b.cursorPosition, x, y)
                     textPaint.color = oldColor
                 }
             }
@@ -426,9 +430,9 @@ internal fun EditorView.drawCursor(canvas: Canvas, x: Float, y: Float) {
             if (!hideForDemo) {
                 val oldAlpha = paint.alpha
                 paint.alpha = 100
-                canvas.drawRect(x - 2f, top - 2f, x + charWidth + 2f, bottom + 2f, paint)
+                canvas.drawRect(x - 2f, top - 2f, x + cursorWidth + 2f, bottom + 2f, paint)
                 paint.alpha = 255
-                canvas.drawRect(x, top, x + charWidth, bottom, paint)
+                canvas.drawRect(x, top, x + cursorWidth, bottom, paint)
                 paint.alpha = oldAlpha
             }
         }
@@ -436,7 +440,7 @@ internal fun EditorView.drawCursor(canvas: Canvas, x: Float, y: Float) {
             if (!hideForDemo) {
                 val oldAlpha = paint.alpha
                 paint.alpha = 100
-                canvas.drawRect(x, top, x + charWidth, bottom, paint)
+                canvas.drawRect(x, top, x + cursorWidth, bottom, paint)
                 paint.alpha = oldAlpha
             }
         }
@@ -802,9 +806,11 @@ internal fun EditorView.renderDraw(canvas: Canvas) {
                     if (isFindingCursor && blinkOn) canvas.drawRect(x, y + textPaint.fontMetrics.top, x + charWidth, y + textPaint.fontMetrics.bottom, textPaint)
                 }
                 if (i == text.length) break
+                if (text.continuesThai(i)) continue
                 val char = text[i]
-                if (i in selectionRange) {
-                    val charW = if (isMonospace) charWidth else textPaint.measureText(char.toString())
+                if (i in selectionRange || (!selectionRange.isEmpty() &&
+                        i < selectionRange.first && text.cellEnd(i) > selectionRange.first)) {
+                    val charW = cellWidth(text, i)
                     canvas.drawRect(x, y + textPaint.fontMetrics.top, x + charW, y + textPaint.fontMetrics.bottom, selectionPaint)
                 }
                 if (char == '\n') {
@@ -815,8 +821,8 @@ internal fun EditorView.renderDraw(canvas: Canvas) {
                         canvas.drawText(symbol, x, y, textPaint)
                     }
                 } else {
-                    canvas.drawText(char.toString(), x, y, textPaint)
-                    x += if (isMonospace) charWidth else textPaint.measureText(char.toString())
+                    drawCell(canvas, text, i, x, y)
+                    x += cellWidth(text, i)
                 }
             }
             if (cursor == text.length && lineIdx == visualLines.size - 1 && line.end != text.length) drawCursor(canvas, x, y)

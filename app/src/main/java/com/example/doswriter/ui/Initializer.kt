@@ -63,17 +63,7 @@ internal fun MainActivity.setupManagers() {
             updateStatus()
         },
         onContentChanged = {
-            if (bufferManager.getCurrentBuffer().getCleanText().isNotEmpty()) {
-                suppressWatermark = false
-                editorView.suppressWatermark = false
-            }
-            editorView.invalidate()
-            editorView.scrollToCursor()
-            updateStatus()
-            resetAutoSyncTimer()
-            
-            saveHandler.removeCallbacks(saveRunnable)
-            saveHandler.postDelayed(saveRunnable, 5000) 
+            notifyEditorChange()
         },
         onFontSizeChanged = { increase ->
             if (helpOverlay.visibility == View.VISIBLE) {
@@ -244,7 +234,13 @@ internal fun MainActivity.setupUI() {
         layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
         setBuffer(bufferManager.getCurrentBuffer())
         onCursorMoved = { updateStatus() }
-        onRequestedShowKeyboard = { }
+        onRequestedShowKeyboard = { showAndroidKeyboard() }
+        allowIme = { this === editorView && activeBuffer === bufferManager.getCurrentBuffer() &&
+            listOf(selectionOverlay, inputOverlay, searchOverlay, helpOverlay,
+                fileBrowserOverlay, outlineOverlay, macroOverlay, multiSelectionOverlay, scriptConsoleOverlay,
+                manuscriptFilmstripOverlay, manuscriptLayoutOverlay, workspaceLayoutOverlay,
+                referenceOverlay, aboutOverlay).none { it.visibility == View.VISIBLE } }
+        onImeChanged = { notifyEditorChange() }
         onRightClick = { x, y -> showEditorContextMenu(x, y) }
         onNextImage = { moveViewer(1) }
         onPrevImage = { moveViewer(-1) }
@@ -267,7 +263,13 @@ internal fun MainActivity.setupUI() {
         layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
         visibility = View.GONE
         onCursorMoved = { updateStatus() }
-        onRequestedShowKeyboard = { }
+        onRequestedShowKeyboard = { showAndroidKeyboard() }
+        allowIme = { this === editorView && activeBuffer === bufferManager.getCurrentBuffer() &&
+            listOf(selectionOverlay, inputOverlay, searchOverlay, helpOverlay,
+                fileBrowserOverlay, outlineOverlay, macroOverlay, multiSelectionOverlay, scriptConsoleOverlay,
+                manuscriptFilmstripOverlay, manuscriptLayoutOverlay, workspaceLayoutOverlay,
+                referenceOverlay, aboutOverlay).none { it.visibility == View.VISIBLE } }
+        onImeChanged = { notifyEditorChange() }
         onRightClick = { x, y -> showEditorContextMenu(x, y) }
         onNextImage = { moveViewer(1) }
         onPrevImage = { moveViewer(-1) }
@@ -392,9 +394,28 @@ internal fun MainActivity.setupUI() {
     leftEditorView.isImageFadeEnabled = isImageFadeEnabled
     rightEditorView.isImageFadeEnabled = isImageFadeEnabled
 
+    androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+        val bottom = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime()).bottom
+        view.setPadding(0, 0, 0, if (editorView.androidKeyboard) bottom else 0)
+        insets
+    }
     setContentView(root); loadStatusVisibility(); updateStatus(); applyTheme()
     
     if (deviceType == -1) {
         checkFirstRunDeviceType()
     }
+}
+
+private fun MainActivity.notifyEditorChange() {
+    if (bufferManager.getCurrentBuffer().getCleanText().isNotEmpty()) {
+        suppressWatermark = false
+        editorView.suppressWatermark = false
+    }
+    editorView.invalidate()
+    editorView.scrollToCursor()
+    updateStatus()
+    resetAutoSyncTimer()
+
+    saveHandler.removeCallbacks(saveRunnable)
+    saveHandler.postDelayed(saveRunnable, 5000)
 }

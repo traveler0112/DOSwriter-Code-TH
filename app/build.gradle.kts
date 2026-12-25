@@ -11,6 +11,7 @@ plugins {
 android {
     namespace = "com.example.doswriter"
     compileSdk = 35
+    testOptions.unitTests.isIncludeAndroidResources = true
 
     defaultConfig {
         applicationId = "com.example.doswriter"
@@ -35,6 +36,7 @@ android {
             )
         }
         debug {
+            if (project.hasProperty("thaiPreview")) applicationIdSuffix = ".thaipreview"
             signingConfig = signingConfigs.getByName("debug")
         }
     }
@@ -88,10 +90,15 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.google.code.gson:gson:2.10.1")
     testImplementation(libs.junit)
+    testImplementation("org.robolectric:robolectric:4.14.1")
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
+}
+
+tasks.withType<Test>().configureEach {
+    systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
 }

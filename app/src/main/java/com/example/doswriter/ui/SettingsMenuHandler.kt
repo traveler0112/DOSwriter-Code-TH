@@ -872,6 +872,7 @@ internal fun MainActivity.showVirtualKeyboardSettingsMenu() {
         "Save Keyboard Config",
         "Load Saved Keyboard",
         "Apply Keyboard Setting Globally",
+        "Android keyboard (Thai / Gboard)",
         "Back"
     )
     selectionOverlay.show("Virtual Keyboard", options, 0, { index ->
@@ -922,7 +923,13 @@ internal fun MainActivity.showVirtualKeyboardSettingsMenu() {
                 applyKeyboardSettingsGlobally()
                 showVirtualKeyboardSettingsMenu()
             }
-            9 -> showAdvancedFeaturesMenu()
+            9 -> {
+                getSharedPreferences("settings", android.content.Context.MODE_PRIVATE).edit()
+                    .putBoolean("android_keyboard", true).apply()
+                updateVirtualKeyboardDetection()
+                editorView.post { editorView.showAndroidKeyboard() }
+            }
+            10 -> showAdvancedFeaturesMenu()
         }
     }, { showAdvancedFeaturesMenu() })
 }

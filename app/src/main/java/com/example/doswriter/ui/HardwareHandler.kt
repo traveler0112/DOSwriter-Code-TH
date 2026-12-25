@@ -149,6 +149,14 @@ internal fun MainActivity.updateVirtualKeyboardDetection() {
     val hasHardKeyboard = resources.configuration.keyboard != Configuration.KEYBOARD_NOKEYS
     Log.d("KeyboardView", "Hard keyboard detected: $hasHardKeyboard")
     
+    val system = getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean("android_keyboard", false)
+    leftEditorView.androidKeyboard = system
+    rightEditorView.androidKeyboard = system
+    if (system) {
+        isVirtualKeyboardEnabled = false
+        internalKeyboardView.visibility = View.GONE
+        return
+    }
     if (hasHardKeyboard) {
         // Force OFF for ALL buffers if a hardware keyboard is detected
         if (isVirtualKeyboardEnabled) {
@@ -178,6 +186,12 @@ internal fun MainActivity.updateVirtualKeyboardDetection() {
 }
 
 internal fun MainActivity.toggleVirtualKeyboard() {
+    if (editorView.androidKeyboard) {
+        getSharedPreferences("settings", Context.MODE_PRIVATE).edit().putBoolean("android_keyboard", false).apply()
+        leftEditorView.androidKeyboard = false
+        rightEditorView.androidKeyboard = false
+        hideSystemKeyboard()
+    }
     val newState = !isVirtualKeyboardEnabled
     
     // Manual toggle applies to ALL buffers to maintain consistency

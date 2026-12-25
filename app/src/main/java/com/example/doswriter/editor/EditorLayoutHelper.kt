@@ -1,5 +1,6 @@
 package com.example.doswriter.editor
 
+import com.example.doswriter.model.*
 import android.graphics.*
 import android.net.Uri
 import com.example.doswriter.model.EditorBuffer
@@ -7,18 +8,19 @@ import kotlin.math.*
 
 internal fun EditorView.recalculateLayout() {
     val currentBuffer = activeBuffer ?: return
-    val text = currentBuffer.getText()
     val version = currentBuffer.version
 
     val sideMargin = currentBuffer.sideMargin
     val effectiveSideMargin = if (currentBuffer.showMargins) sideMargin + 2 * charWidth else sideMargin
     val maxWidth = width - 2 * effectiveSideMargin
-    val marginsHash = effectiveSideMargin.hashCode() xor width.hashCode()
+    val marginsHash = effectiveSideMargin.hashCode() xor width.hashCode() xor currentBuffer.folds.hashCode()
+    val paintHash = textPaint.hashCode() xor textPaint.textSize.hashCode()
 
-    if (width <= 0 || (lastLayoutWidth == width.toFloat() && lastLayoutVersion == version && lastLayoutPaintHash == textPaint.hashCode() && lastLayoutMarginsHash == marginsHash)) {
+    if (width <= 0 || (lastLayoutWidth == width.toFloat() && lastLayoutVersion == version && lastLayoutPaintHash == paintHash && lastLayoutMarginsHash == marginsHash)) {
         return
     }
 
+    val text = currentBuffer.getText()
     visualLines.clear()
     val activeFolds = currentBuffer.folds
     var foldIdx = 0
@@ -54,7 +56,7 @@ internal fun EditorView.recalculateLayout() {
         }
 
         if (char.isWhitespace()) {
-            val charW = if (isMonospace) charWidth else textPaint.measureText(text, i, i + 1)
+            val charW = cellWidth(text, i)
             if (currentX + charW > maxWidth && currentX > 0) {
                 // If a space triggers a wrap, include it at the end of the current line
                 // instead of starting the next line with an indentation.
@@ -75,12 +77,12 @@ internal fun EditorView.recalculateLayout() {
             wordEnd
         }
 
-        val wordWidth = if (isMonospace) (safeWordEnd - i) * charWidth else textPaint.measureText(text, i, safeWordEnd)
+        val wordWidth = spanWidth(text, i, safeWordEnd)
         
         if (wordWidth > maxWidth) {
             while (i < safeWordEnd) {
-                val cw = if (isMonospace) charWidth else textPaint.measureText(text, i, i + 1)
-                if (currentX + cw > maxWidth && currentX > 0) {
+                val cw = cellWidth(text, i)
+                if (cw > 0f && currentX + cw > maxWidth && currentX > 0) {
                     visualLines.add(EditorView.VisualLine(lineStart, i - 1))
                     lineStart = i
                     currentX = 0f
@@ -109,6 +111,7 @@ internal fun EditorView.recalculateLayout() {
     }
 
     lastLayoutWidth = width.toFloat()
+    lastLayoutPaintHash = paintHash
     lastLayoutVersion = version
     lastLayoutMarginsHash = marginsHash
 }
@@ -118,7 +121,10 @@ internal fun EditorView.getIndexAt(x: Float, y: Float): Int {
     recalculateLayout()
     val sideMargin = currentBuffer.sideMargin
     val effectiveSideMargin = if (currentBuffer.showMargins) sideMargin + 2 * charWidth else sideMargin
-    val yBase = currentBuffer.topBottomMargin + currentBuffer.verticalOffset - textPaint.fontMetrics.top
+    if (visualLines.isEmpty()) return currentBuffer.prefix.length
+    val available = height - 2 * currentBuffer.topBottomMargin
+    val rows = floor(available / lineHeight).coerceAtLeast(1f)
+    val yBase = currentBuffer.topBottomMargin + (available - rows * lineHeight) / 2 + currentBuffer.verticalOffset
     
     val lineIdx = ((y - yBase + scrollYOffset) / lineHeight).toInt().coerceIn(0, visualLines.size - 1)
     if (lineIdx < 0 || lineIdx >= visualLines.size) return 0
@@ -127,14 +133,16 @@ internal fun EditorView.getIndexAt(x: Float, y: Float): Int {
     if (line.isFolded) return line.start
 
     val text = currentBuffer.getContent()
-    var currentX = effectiveSideMargin
+    var currentX = effectiveSideMargin - scrollXOffset
     for (i in line.start..line.end) {
         if (i >= text.length) break
-        val charW = if (isMonospace) charWidth else textPaint.measureText(text[i].toString())
+        val charW = cellWidth(text, i)
+        if (text[i] == '\n') return i
+        if (text.continuesThai(i)) continue
         if (x < currentX + charW / 2f) return i
         currentX += charW
     }
-    return line.end + 1
+    return min(line.end + 1, text.length)
 }
 
 internal fun EditorView.findWordEnd(text: CharSequence, start: Int): Int {
@@ -183,15 +191,15 @@ internal fun EditorView.moveVisualLine(delta: Int, selecting: Boolean) {
         val text = currentBuffer.getContent()
         val sideMargin = currentBuffer.sideMargin
         val effectiveSideMargin = if (currentBuffer.showMargins) sideMargin + 2 * charWidth else sideMargin
-        var x = effectiveSideMargin
+        var x = effectiveSideMargin - scrollXOffset
         var bestIdx = nextLine.start
         var minDiff = abs(targetX - x)
 
         for (i in nextLine.start..nextLine.end) {
             if (i >= text.length) break
-            x += if (isMonospace) charWidth else textPaint.measureText(text[i].toString())
+            x += cellWidth(text, i)
             val diff = abs(targetX - x)
-            if (diff < minDiff) { minDiff = diff; bestIdx = i + 1 }
+            if (diff < minDiff) { minDiff = diff; bestIdx = text.cellEnd(i) }
         }
         currentBuffer.setCursor(bestIdx, selecting)
     }
@@ -216,7 +224,7 @@ internal fun EditorView.moveVisualLineBoundary(toEnd: Boolean, selecting: Boolea
         line.start
     }
     
-    currentBuffer.setCursor(target, selecting)
+    currentBuffer.setCursor(currentBuffer.getContent().cellStart(target), selecting)
     invalidate(); onCursorMoved?.invoke(); scrollToCursor()
 }
 
@@ -259,7 +267,7 @@ internal fun EditorView.getCursorCoordinates(targetPos: Int): Pair<Float, Float>
             val text = currentBuffer.getContent()
             for (i in lastLine.start until targetPos) {
                 if (i >= text.length) break
-                x += if (isMonospace) charWidth else textPaint.measureText(text[i].toString())
+                x += cellWidth(text, i)
             }
             return Pair(x, y)
         }
@@ -274,7 +282,7 @@ internal fun EditorView.getCursorCoordinates(targetPos: Int): Pair<Float, Float>
     var x = effectiveSideMargin - scrollXOffset
     for (i in line.start until targetPos) {
         if (i >= text.length) break
-        x += if (isMonospace) charWidth else textPaint.measureText(text[i].toString())
+        x += cellWidth(text, i)
     }
     
     return Pair(x, y)

@@ -183,6 +183,10 @@ class EditorView @JvmOverloads constructor(
     
     var suppressWatermark = false
 
+    private val thaiSans by lazy { Typeface.createFromAsset(context.assets, "fonts/NotoSansThai.ttf") }
+    private val thaiSerif by lazy { Typeface.createFromAsset(context.assets, "fonts/NotoSerifThai.ttf") }
+    internal val thaiPaint = TextPaint()
+
     init {
         isFocusable = true
         isFocusableInTouchMode = true
@@ -194,8 +198,30 @@ class EditorView @JvmOverloads constructor(
         renderHandler = Handler(renderThread!!.looper)
     }
 
-    override fun onCheckIsTextEditor(): Boolean = false
-    override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection? = null
+    internal var androidKeyboard = false
+    internal var allowIme: () -> Boolean = { false }
+    internal var onImeChanged: () -> Unit = {}
+    private val imm get() = context.getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+
+    override fun onCheckIsTextEditor(): Boolean = androidKeyboard && !isVirtualKeyboardEnabled &&
+        activeBuffer?.let { it.pdfUri == null && it.imageUri == null && !it.isMarkdownMode } == true
+
+    internal fun showAndroidKeyboard() {
+        if (!onCheckIsTextEditor() || !allowIme()) return
+        requestFocus()
+        imm.restartInput(this)
+        imm.showSoftInput(this, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+    }
+
+    override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection? {
+        val buffer = activeBuffer ?: return null
+        if (!onCheckIsTextEditor()) return null
+        outAttrs.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+        outAttrs.imeOptions = EditorInfo.IME_FLAG_NO_EXTRACT_UI or EditorInfo.IME_ACTION_NONE
+        outAttrs.initialSelStart = buffer.selectionAnchor - buffer.prefix.length
+        outAttrs.initialSelEnd = buffer.cursorPosition - buffer.prefix.length
+        return EditorInputConnection(this, buffer)
+    }
 
     fun refreshMetrics() {
         activeBuffer?.let { b ->
@@ -207,13 +233,18 @@ class EditorView @JvmOverloads constructor(
     }
 
     internal fun updatePaintMetrics() {
+        lastLayoutVersion = -1
         val text = "A"
         charWidth = textPaint.measureText(text)
         isMonospace = textPaint.typeface == Typeface.MONOSPACE || textPaint.measureText("i") == charWidth
         val spacing = activeBuffer?.lineSpacing ?: 1.2f
         textPaint.isFakeBoldText = activeBuffer?.isBold ?: false
+        thaiPaint.set(textPaint)
+        val family = activeBuffer?.fontType.orEmpty()
+        thaiPaint.typeface = if (family.contains("serif", true) && !family.contains("sans", true)) thaiSerif else thaiSans
+        thaiPaint.isFakeBoldText = textPaint.isFakeBoldText || family.contains("bold", true)
         val standardHeight = textPaint.fontMetrics.bottom - textPaint.fontMetrics.top
-        lineHeight = standardHeight * spacing
+        lineHeight = standardHeight.coerceAtLeast(textPaint.textSize) * spacing
         
         listOf(syntaxTagPaint, syntaxAttrPaint, syntaxValuePaint, syntaxCommentPaint, syntaxKeywordPaint, syntaxSelectorPaint).forEach {
             it.textSize = textPaint.textSize
@@ -223,7 +254,9 @@ class EditorView @JvmOverloads constructor(
     }
 
     fun setBuffer(buffer: EditorBuffer) {
+        val switched = activeBuffer !== buffer
         this.activeBuffer = buffer
+        if (switched && androidKeyboard && hasFocus()) imm.restartInput(this)
         textPaint.textSize = buffer.fontSize
         applyFontType(buffer.fontType)
         updatePaintMetrics()
