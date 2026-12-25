@@ -90,6 +90,7 @@ class SelectionOverlay @JvmOverloads constructor(
     }
 
     fun show(title: String, options: List<String>, initialIndex: Int = 0, onSelect: (Int) -> Unit, onCancel: () -> Unit, previews: List<ThemeColors>? = null, isSolid: Boolean = false, fonts: List<android.graphics.Typeface?>? = null, fontSize: Float = 48f, lineSpacing: Float = 1.2f, cursorStyles: List<com.example.doswriter.model.EditorBuffer.CursorStyle?>? = null) {
+        onMenuSwipe = null
         commandTitle = title.uppercase()
         items = listOf(UiText.t(title).uppercase()) + options
         themePreviews = previews
@@ -178,6 +179,8 @@ class SelectionOverlay @JvmOverloads constructor(
     fun getTitle(): String = commandTitle
     fun getSelectedIndex(): Int = selectedIndex
 
+    internal var onMenuSwipe: ((Int) -> Unit)? = null
+    private var downX = 0f
     private var downY = 0f
     private var pendingTap = false
 
@@ -185,6 +188,7 @@ class SelectionOverlay @JvmOverloads constructor(
         if (visibility != VISIBLE) return false
         if (event.action == MotionEvent.ACTION_DOWN) {
             pendingTap = System.currentTimeMillis() - lastShowTime >= 500
+            downX = event.x
             downY = event.y
             return true
         }
@@ -192,6 +196,11 @@ class SelectionOverlay @JvmOverloads constructor(
         if (event.action == MotionEvent.ACTION_UP && pendingTap) {
             pendingTap = false
             val distance = downY - event.y
+            val horizontal = downX - event.x
+            if (kotlin.math.abs(horizontal) > max(width * 0.15f, kotlin.math.abs(distance))) {
+                onMenuSwipe?.invoke(if (horizontal > 0) 1 else -1)
+                return true
+            }
             if (kotlin.math.abs(distance) >= itemHeight / 2) {
                 val steps = (kotlin.math.abs(distance) / itemHeight).toInt().coerceAtLeast(1)
                 val direction = if (distance > 0) 1 else -1

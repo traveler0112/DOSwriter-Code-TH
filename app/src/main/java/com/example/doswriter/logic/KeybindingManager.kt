@@ -63,6 +63,8 @@ class KeybindingManager {
             return null
         }
         if (isSearchVisible) {
+            if (isAlt && event.keyCode == KeyEvent.KEYCODE_S) return Command.SearchToggleScope
+            if (isAlt && event.keyCode == KeyEvent.KEYCODE_A) return Command.SearchReplaceAll
             if (isCtrl && !isAlt) {
                 when (event.keyCode) {
                     KeyEvent.KEYCODE_V -> return Command.Paste
@@ -81,12 +83,6 @@ class KeybindingManager {
                 KeyEvent.KEYCODE_DPAD_DOWN -> return Command.OverlayDown
                 KeyEvent.KEYCODE_U -> if (isCtrl) return Command.OverlayUp
                 KeyEvent.KEYCODE_Y -> if (isCtrl) return Command.OverlayDown
-            }
-            if (isAlt && event.keyCode == KeyEvent.KEYCODE_S) {
-                return Command.SearchToggleScope
-            }
-            if (isAlt && event.keyCode == KeyEvent.KEYCODE_A) {
-                return Command.SearchReplaceAll
             }
             val unicode = event.unicodeChar
             if (unicode != 0) {

@@ -197,6 +197,9 @@ internal fun MainActivity.showAppMenu(index: Int) {
         else -> emptyList()
     }
     selectionOverlay.show(titles[index], options, 0, { handleAppMenuItemClick(index, it) }, { currentAppMenuIndex = -1 })
+    selectionOverlay.onMenuSwipe = { direction ->
+        showAppMenu((index + direction + titles.size) % titles.size)
+    }
 }
 
 internal fun MainActivity.handleAppMenuItemClick(menuIdx: Int, itemIdx: Int) {

@@ -341,7 +341,8 @@ internal fun MainActivity.handlePdfCreated(uri: Uri) {
         }
         contentResolver.openOutputStream(uri)?.use { stream ->
             val document = PdfDocument()
-            val pageWidth = 595 
+            val typesetter = PrintLayout(this)
+            val pageWidth = 595
             val pageHeight = 842 
             val margin = 50f
             val contentWidth = pageWidth - 2 * margin
@@ -357,13 +358,34 @@ internal fun MainActivity.handlePdfCreated(uri: Uri) {
                 var canvas = page.canvas
                 var currentY = margin
 
-                val headerPaint = Paint().apply { 
+                fun nextPage(): Canvas {
+                    document.finishPage(page)
+                    pageNum++
+                    pageInfo = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNum).create()
+                    page = document.startPage(pageInfo)
+                    canvas = page.canvas
+                    currentY = margin
+                    return canvas
+                }
+
+                fun place(layout: StaticLayout, indent: Float = 0f) {
+                    val available = pageHeight - margin - currentY
+                    val slices = layout.slices((pageHeight - 2 * margin).toInt(), available.toInt())
+                    for ((index, slice) in slices.withIndex()) {
+                        if (index > 0 || currentY + slice.height > pageHeight - margin) nextPage()
+                        slice.draw(canvas, margin + indent, currentY)
+                        currentY += slice.height
+                    }
+                }
+
+                val headerPaint = Paint().apply {
                     textSize = 14f
                     typeface = Typeface.MONOSPACE
                     isFakeBoldText = true
                 }
-                canvas.drawText(UiText.t("BUFFER @0: @1", bufferIdx + 1, buffer.fileName ?: UiText.t("Unnamed")), margin, currentY, headerPaint)
-                currentY += 30f
+                val header = UiText.t("BUFFER @0: @1", bufferIdx + 1, buffer.fileName ?: UiText.t("Unnamed"))
+                place(typesetter.layout(header, headerPaint, contentWidth.toInt()))
+                currentY += 8f
 
                 if (isMarkdown) {
                     val mdPaint = TextPaint().apply { textSize = 12f; typeface = Typeface.MONOSPACE }
@@ -385,17 +407,15 @@ internal fun MainActivity.handlePdfCreated(uri: Uri) {
                             var j = i
                             while (j < lines.size && lines[j].contains("|")) {
                                 if (!lines[j].matches(Regex("^[\\s|\\-:]+$"))) {
-                                    val cells = lines[j].split("|")
-                                        .filterIndexed { idx, _ -> idx > 0 || lines[j].startsWith("|") }
-                                        .map { it.trim() }
-                                        .filter { it.isNotEmpty() || !lines[j].endsWith("|") }
+                                    val cells = lines[j].trim().removePrefix("|").removeSuffix("|")
+                                        .split("|").map { it.trim() }
                                     if (cells.isNotEmpty()) tableRows.add(cells)
                                 }
                                 j++
                             }
                             
                             if (tableRows.isNotEmpty()) {
-                                currentY = drawTableInPdf(canvas, tableRows, margin, currentY, contentWidth, mdPaint, pageHeight.toFloat())
+                                currentY = drawTableInPdf(canvas, tableRows, margin, currentY, contentWidth, mdPaint, pageHeight.toFloat(), typesetter, ::nextPage)
                                 i = j
                                 continue
                             }
@@ -406,7 +426,7 @@ internal fun MainActivity.handlePdfCreated(uri: Uri) {
                             val path = imgMatch.groupValues[2]
                             val bmp = loadBitmapForPdf(path)
                             if (bmp != null) {
-                                val scale = contentWidth / bmp.width
+                                val scale = min(contentWidth / bmp.width, (pageHeight - 2 * margin) / bmp.height)
                                 val imgHeight = bmp.height * scale
                                 
                                 if (currentY + imgHeight > pageHeight - margin) {
@@ -480,47 +500,13 @@ internal fun MainActivity.handlePdfCreated(uri: Uri) {
                             Html.fromHtml(htmlLine)
                         }
 
-                        val layout = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
-                            StaticLayout.Builder.obtain(spanned, 0, spanned.length, mdPaint, (contentWidth - indent).toInt())
-                                .setAlignment(Layout.Alignment.ALIGN_NORMAL)
-                                .setLineSpacing(2f, 1.1f)
-                                .build()
-                        } else {
-                            @Suppress("DEPRECATION")
-                            StaticLayout(spanned, mdPaint, (contentWidth - indent).toInt(), Layout.Alignment.ALIGN_NORMAL, 1.1f, 2f, false)
-                        }
-
-                        if (currentY + layout.height > pageHeight - margin) {
-                            document.finishPage(page)
-                            pageNum++
-                            pageInfo = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNum).create()
-                            page = document.startPage(pageInfo)
-                            canvas = page.canvas
-                            currentY = margin
-                        }
-
-                        canvas.save()
-                        canvas.translate(margin + indent, currentY)
-                        layout.draw(canvas)
-                        canvas.restore()
-                        currentY += layout.height + 5f
+                        place(typesetter.layout(spanned, mdPaint, (contentWidth - indent).toInt()), indent)
+                        currentY += 5f
                         i++
                     }
                 } else {
-                    val textPaint = Paint().apply { textSize = 12f; typeface = Typeface.MONOSPACE }
-                    val lines = wrapTextForPdf(text, textPaint, contentWidth.toInt())
-                    for (line in lines) {
-                        if (currentY > pageHeight - margin) {
-                            document.finishPage(page)
-                            pageNum++
-                            pageInfo = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNum).create()
-                            page = document.startPage(pageInfo)
-                            canvas = page.canvas
-                            currentY = margin
-                        }
-                        canvas.drawText(line, margin, currentY + 12f, textPaint)
-                        currentY += 14f
-                    }
+                    val body = Paint().apply { textSize = 12f; typeface = Typeface.MONOSPACE }
+                    place(typesetter.layout(text, body, contentWidth.toInt()))
                 }
                 document.finishPage(page)
                 pageNum++
@@ -553,15 +539,18 @@ internal fun MainActivity.loadBitmapForPdf(path: String): Bitmap? {
     return null
 }
 
-internal fun MainActivity.drawTableInPdf(
-    canvas: Canvas,
+private fun MainActivity.drawTableInPdf(
+    firstCanvas: Canvas,
     rows: List<List<String>>,
     xStart: Float,
     yStart: Float,
     maxWidth: Float,
     paint: Paint,
-    pageHeight: Float
+    pageHeight: Float,
+    typesetter: PrintLayout,
+    nextPage: () -> Canvas
 ): Float {
+    var canvas = firstCanvas
     var currentY = yStart
     val colCount = rows.maxOf { it.size }
     val colWidth = maxWidth / colCount
@@ -579,41 +568,31 @@ internal fun MainActivity.drawTableInPdf(
                 @Suppress("DEPRECATION")
                 Html.fromHtml(cell)
             }
-            val layout = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
-                StaticLayout.Builder.obtain(spanned, 0, spanned.length, TextPaint(paint), (colWidth - 2 * cellPadding).toInt().coerceAtLeast(1)).build()
-            } else {
-                @Suppress("DEPRECATION")
-                StaticLayout(spanned, TextPaint(paint), (colWidth - 2 * cellPadding).toInt().coerceAtLeast(1), Layout.Alignment.ALIGN_NORMAL, 1.1f, 0f, false)
-            }
+            val layout = typesetter.layout(spanned, paint, (colWidth - 2 * cellPadding).toInt())
             layouts.add(layout)
             maxHeight = max(maxHeight, layout.height.toFloat())
         }
 
-        val rowHeight = maxHeight + 2 * cellPadding
-
-        if (currentY + rowHeight > pageHeight - 50f) {
-            return@forEachIndexed
+        val usable = (pageHeight - 100f - 2 * cellPadding).toInt()
+        if (currentY + min(maxHeight, usable.toFloat()) + 2 * cellPadding > pageHeight - 50f) {
+            canvas = nextPage()
+            currentY = 50f
         }
-
-        if (rowIndex == 0) {
-            val oldColor = paint.color
-            canvas.drawRect(xStart, currentY, xStart + maxWidth, currentY + rowHeight, paint.apply { alpha = 30 })
-            paint.alpha = 255
-            paint.color = oldColor
+        val columns = layouts.map { it.slices(usable) }
+        for (part in 0 until columns.maxOf { it.size }) {
+            if (part > 0) { canvas = nextPage(); currentY = 50f }
+            val rowHeight = columns.maxOf { it.getOrNull(part)?.height ?: 0 } + 2 * cellPadding
+            if (rowIndex == 0) {
+                canvas.drawRect(xStart, currentY, xStart + maxWidth, currentY + rowHeight, Paint(paint).apply { alpha = 30 })
+            }
+            columns.forEachIndexed { colIndex, pages ->
+                val cx = xStart + colIndex * colWidth
+                pages.getOrNull(part)?.draw(canvas, cx + cellPadding, currentY + cellPadding)
+                canvas.drawRect(cx, currentY, cx + colWidth, currentY + rowHeight, linePaint)
+            }
+            currentY += rowHeight
         }
-
-        layouts.forEachIndexed { colIndex, layout ->
-            val cx = xStart + colIndex * colWidth
-            canvas.save()
-            canvas.translate(cx + cellPadding, currentY + cellPadding)
-            layout.draw(canvas)
-            canvas.restore()
-            canvas.drawRect(cx, currentY, cx + colWidth, currentY + rowHeight, linePaint)
-        }
-        
-        currentY += rowHeight
     }
-    
     return currentY
 }
 
@@ -622,16 +601,16 @@ internal fun MainActivity.generateManuscriptPdf(uri: Uri) {
         contentResolver.openOutputStream(uri)?.use { stream ->
             val buffer = bufferManager.getCurrentBuffer()
             val dims = manuscriptEngine.getDimensions(buffer)
-            val breaks = manuscriptEngine.paginate(buffer)
-            
             val document = PdfDocument()
-
-            breaks.forEachIndexed { index, pageBreak ->
+            val full = if (exportFullManuscript && buffer.id != 17)
+                manuscriptEngine.fullPages(buffer) else null
+            val breaks = if (full == null) manuscriptEngine.paginate(buffer) else emptyList()
+            val count = full?.size ?: breaks.size
+            for (index in 0 until count) {
                 val pageInfo = PdfDocument.PageInfo.Builder(dims.width.toInt(), dims.height.toInt(), index + 1).create()
                 val page = document.startPage(pageInfo)
-                
-                manuscriptEngine.drawPage(buffer, pageBreak, page.canvas, 1.0f)
-                
+                if (full != null) full[index].draw(page.canvas, dims.margin, dims.margin)
+                else manuscriptEngine.drawPage(buffer, breaks[index], page.canvas, 1.0f)
                 document.finishPage(page)
             }
 
@@ -659,49 +638,30 @@ internal fun MainActivity.generateMiniBookPdf(uri: Uri) {
             val rowHeight = pageHeight / rowCount
             val margin = 12
             
-            val pageInfo = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, 1).create()
-            val page = document.startPage(pageInfo)
-            val canvas = page.canvas
-            
-            val gridPaint = Paint().apply { color = android.graphics.Color.LTGRAY; style = Paint.Style.STROKE; strokeWidth = 0.5f }
-            for (i in 1 until colCount) canvas.drawLine((i * colWidth).toFloat(), 0f, (i * colWidth).toFloat(), pageHeight.toFloat(), gridPaint)
-            canvas.drawLine(0f, rowHeight.toFloat(), pageWidth.toFloat(), rowHeight.toFloat(), gridPaint)
-
-            for (idx in 0 until 8) {
-                val col = idx % 4
-                val row = idx / 4
-                val startX = col * colWidth + margin
-                val startY = row * rowHeight + margin
-                
-                val buffer = bufferManager.getBufferAt(idx)
-                
-                val lines = wrapTextForPdf(buffer.getCleanText(), paint, colWidth - 2 * margin)
-                var currentY = startY + 15
-                for (lineIdx in 0 until min(lines.size, 24)) {
-                    canvas.drawText(lines[lineIdx].take(28), startX.toFloat(), currentY.toFloat(), paint)
-                    currentY += 14 
-                }
+            val typesetter = PrintLayout(this)
+            val panels = (0 until 8).map { index ->
+                val text = bufferManager.getBufferAt(index).getCleanText()
+                if (text.isEmpty()) emptyList()
+                else typesetter.layout(text, paint, colWidth - 2 * margin).slices(rowHeight - 2 * margin)
             }
-            
-            document.finishPage(page)
+            val gridPaint = Paint().apply { color = android.graphics.Color.LTGRAY; style = Paint.Style.STROKE; strokeWidth = 0.5f }
+            for (sheet in 0 until panels.maxOf { it.size }.coerceAtLeast(1)) {
+                val page = document.startPage(PdfDocument.PageInfo.Builder(pageWidth, pageHeight, sheet + 1).create())
+                val canvas = page.canvas
+                for (i in 1 until colCount) canvas.drawLine((i * colWidth).toFloat(), 0f, (i * colWidth).toFloat(), pageHeight.toFloat(), gridPaint)
+                canvas.drawLine(0f, rowHeight.toFloat(), pageWidth.toFloat(), rowHeight.toFloat(), gridPaint)
+                panels.forEachIndexed { index, slices ->
+                    val x = (index % colCount) * colWidth + margin
+                    val y = (index / colCount) * rowHeight + margin
+                    slices.getOrNull(sheet)?.draw(canvas, x.toFloat(), y.toFloat())
+                }
+                document.finishPage(page)
+            }
             document.writeTo(stream)
             document.close()
             showStatusToast(UiText.t("Mini-Book PDF created"))
         }
     } catch (e: Exception) { e.printStackTrace(); Toast.makeText(this, UiText.t("Mini-Book failed"), Toast.LENGTH_LONG).show() }
-}
-
-internal fun MainActivity.wrapTextForPdf(text: String, paint: Paint, maxWidth: Int): List<String> {
-    val result = mutableListOf<String>()
-    for (line in text.split("\n")) {
-        var currentLine = ""
-        for (word in line.split(" ")) {
-            val testLine = if (currentLine.isEmpty()) word else "$currentLine $word"
-            if (paint.measureText(testLine) <= maxWidth) currentLine = testLine else { if (currentLine.isNotEmpty()) result.add(currentLine); currentLine = word }
-        }
-        result.add(currentLine)
-    }
-    return result
 }
 
 internal fun MainActivity.getFileName(uri: Uri): String {
@@ -730,4 +690,19 @@ internal fun MainActivity.performUriSave(uri: Uri) {
         bufferManager.getCurrentBuffer().markClean()
             showStatusToast(UiText.t("Saved successfully"))
     } catch (e: Exception) { e.printStackTrace(); Toast.makeText(this, UiText.t("Save failed"), Toast.LENGTH_LONG).show() }
+}
+
+internal fun MainActivity.chooseManuscriptContent() {
+    val buffer = bufferManager.getCurrentBuffer()
+    fun launch(full: Boolean) {
+        exportFullManuscript = full
+        createPdfLauncher.launch("manuscript_export.pdf")
+    }
+    if (buffer.id == 17 || !buffer.manuscriptSettings.isParagraphCollapseEnabled) {
+        launch(true)
+    } else {
+        selectionOverlay.show(UiText.t("Manuscript PDF content"),
+            listOf(UiText.t("Full text"), UiText.t("Collapsed preview"), UiText.t("Cancel")),
+            0, { if (it < 2) launch(it == 0) }, {})
+    }
 }

@@ -26,6 +26,19 @@ internal object UiText {
     }
 
     internal val translations = mapOf(
+        "Manuscript PDF content" to "เนื้อหา PDF ต้นฉบับ",
+        "Full text" to "ข้อความครบทุกประโยค",
+        "Collapsed preview" to "ฉบับย่อตามหน้าตัวอย่าง",
+        "Character limit exceeded" to "เกินจำนวนตัวอักษรที่กำหนด",
+        "Find next" to "ค้นหาถัดไป",
+        "Previous" to "ก่อนหน้า",
+        "Replace one" to "แทนที่",
+        "Replace all" to "แทนที่ทั้งหมด",
+        "Close" to "ปิด",
+        "Wrap" to "วนค้นหา",
+        "Forward" to "ไม่วน",
+        "One match" to "ทีละจุด",
+        "Whole document" to "ทั้งเอกสาร",
         "# Virtual keyboard settings\n\n: Tap the status bar or press Alt-S. Select Advanced Features > Virtual Keyboard. Choose Android keyboard to use your system keyboard, or Virtual keyboard ON to use the DOS keys.\n: Use ABC for letters and NUM for numbers. K+ and K- adjust the keyboard height." to
             "# ตั้งค่าแป้นพิมพ์เสมือน\n\n: แตะแถบสถานะหรือกด Alt-S แล้วเลือกคุณสมบัติขั้นสูง > แป้นพิมพ์เสมือน เลือกแป้นพิมพ์ Android เพื่อพิมพ์ไทย หรือเปิดแป้นพิมพ์เสมือนเพื่อใช้แป้น DOS\n: ABC เปิดแป้นตัวอักษร NUM เปิดแป้นตัวเลข K+ และ K- ปรับความสูงของแป้นพิมพ์",
         "SHARE" to "แชร์",

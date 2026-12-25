@@ -1,4 +1,4 @@
-# DOSwriter Thai Phase 2
+# DOSwriter Thai Phase 3
 
 Based on traveler0112/DOSwriter-Code-TH c4875ab3cf2e37b2c2f035563d6a7a0d770c5b76. Noncommercial use under LICENSE.txt.
 
@@ -10,7 +10,14 @@ Based on traveler0112/DOSwriter-Code-TH c4875ab3cf2e37b2c2f035563d6a7a0d770c5b76
 เมื่อใช้เมนูภาษาอังกฤษ เปิดเอกสารข้อความธรรมดา เลือก SETTINGS → Advanced Features → Virtual Keyboard → Android keyboard (Thai / Gboard) แล้วแตะพื้นที่พิมพ์ เลือกภาษาไทยในคีย์บอร์ด Android หากต้องการใช้แป้น DOS ให้เลือก Virtual keyboard ON ในเมนูเดิม
 
 ลองพิมพ์ “น้ำผึ้ง ผู้ใหญ่ กุ้ง ปี่ DOS 123” แล้วลองเลื่อนเคอร์เซอร์ ลบวรรณยุกต์ บันทึกและเปิดใหม่
-การขึ้นบรรทัดใหม่รักษากลุ่มสระและวรรณยุกต์ ยังไม่มีการตัดคำตามพจนานุกรมไทย
+ระบบแบ่งคำใช้ BreakIterator ภาษาไทยในเครื่อง ไม่เพิ่มช่องว่างในเอกสาร ตัวเลขและคำภาษาอังกฤษนับรวมด้วย แต่ไม่รวมเครื่องหมายวรรคตอนเดี่ยว จำนวนคำอาจต่างกันตามรุ่นระบบปฏิบัติการ
+
+กดแถบสถานะค้างเพื่อเปิดเมนูแก้ไข ค้นหาด้วย Ctrl-F หรือแทนที่ด้วย Ctrl-R เปลี่ยนช่องด้วย Tab หรือแตะช่อง
+การค้นหาแยกวรรณยุกต์ รองรับสระอำทั้งแบบประกอบและแยก กด Enter เพื่อเลือกจุดแรก กดซ้ำเพื่อแทนที่ Alt-A แทนที่ทุกจุดในเอกสารปัจจุบัน ปิดหน้าต่างแล้ว Ctrl-Z เพื่อเลิกทำครั้งเดียว
+
+Alt-P เปิดเมนูเผยแพร่ บนจอสัมผัสแตะแถบสถานะแล้วปัดขวาในเมนูตั้งค่า เลือกมาตรฐาน A4, ต้นฉบับตามขนาดกระดาษ หรือหนังสือเล่มเล็ก 8 ช่อง
+หากเปิดการย่อย่อหน้า เลือกข้อความครบทุกประโยคเพื่อส่งออกเอกสารเต็ม หรือเลือกฉบับย่อเพื่อพิมพ์ตามตัวอย่าง
+หนังสือเล่มเล็กที่ยาวเกินหนึ่งแผ่นจะต่อในช่องเดิมที่แผ่นถัดไป
 
 Build with JDK 21, Android SDK 35 and Build Tools 36.0.0
 
@@ -20,3 +27,5 @@ Preview package com.example.doswriter.thaipreview installs separately. No signin
 Tests cover editor buffer, UTF-8, Android input composition, draw calls and hit testing via Robolectric. Actual glyph positions and device keyboards require hardware validation.
 
 Thai fonts are static default instances of Noto Sans Thai and Noto Serif Thai from Google Fonts (ofl/notosansthai and ofl/notoserifthai). OFL notices are in app/src/main/assets/fonts.
+
+Device PDF round-trip test (requires Android): gradlew.bat -PthaiPreview :app:connectedDebugAndroidTest

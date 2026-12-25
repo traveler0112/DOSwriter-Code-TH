@@ -161,56 +161,36 @@ internal fun MainActivity.showMacroAddContextInput() {
 internal fun MainActivity.performFind(query: String, all: Boolean, forward: Boolean) {
     if (query.isEmpty()) return
     val buffer = bufferManager.getCurrentBuffer()
-    
-    val currentSelection = buffer.getSelectedText()
-    val start = if (forward) {
-        if (buffer.hasSelection() && currentSelection.equals(query, ignoreCase = true)) {
-            max(buffer.cursorPosition, buffer.selectionAnchor)
-        } else {
-            min(buffer.cursorPosition, buffer.selectionAnchor)
-        }
-    } else {
-        if (buffer.hasSelection() && currentSelection.equals(query, ignoreCase = true)) {
-            min(buffer.cursorPosition, buffer.selectionAnchor) - 1
-        } else {
-            min(buffer.cursorPosition, buffer.selectionAnchor) - 1
-        }
-    }
-    
-    val pos = if (forward) buffer.find(query, start) else buffer.findBackward(query, start)
-    
-    if (pos != -1) {
-        buffer.setSelection(pos, pos + query.length)
-        editorView.scrollToCursor()
-        updateStatus()
-    } else {
+    val current = buffer.getSelectionRange()
+    val base = min(buffer.cursorPosition, buffer.selectionAnchor)
+    val selected = buffer.hasSelection() && buffer.searchRange(query, base, true) == current
+    val start = if (!forward) base - 1 else if (selected) current.last + 1 else base
+    val hit = buffer.searchRange(query, start, forward)
+        ?: if (all) buffer.searchRange(query, if (forward) 0 else buffer.getFullLength(), forward) else null
+    if (hit == null) {
         showStatusToast(UiText.t("Not found"))
+        return
     }
+    buffer.setSelection(hit.first, hit.last + 1)
+    editorView.scrollToCursor()
+    updateStatus()
 }
 
 internal fun MainActivity.performReplace(query: String, replacement: String, all: Boolean, forward: Boolean) {
     if (query.isEmpty()) return
     val buffer = bufferManager.getCurrentBuffer()
-    
+    val count = buffer.replaceMatches(query, replacement, all)
+    if (count < 0) {
+        showStatusToast(UiText.t("Character limit exceeded"))
+        return
+    }
+    if (count > 0) notifyEditorChange()
     if (all) {
-        var count = 0
-        var text = buffer.getText()
-        var pos = text.indexOf(query, buffer.prefix.length, true)
-        while (pos != -1) {
-            buffer.replace(pos until pos + query.length, replacement)
-            text = buffer.getText()
-            pos = text.indexOf(query, pos + replacement.length, true)
-            count++
-        }
         Toast.makeText(this, UiText.t("Replaced @0 occurrences", count), Toast.LENGTH_SHORT).show()
     } else {
-        if (buffer.getSelectedText().equals(query, ignoreCase = true)) {
-            buffer.replace(buffer.getSelectionRange(), replacement)
-        }
-        performFind(query, false, forward)
+        if (count > 0 && !forward) buffer.setCursor(buffer.cursorPosition - replacement.length)
+        performFind(query, count == 0, forward)
     }
-    editorView.invalidate()
-    updateStatus()
 }
 
 internal fun MainActivity.performThumbnailLink(uri: Uri, index: Int) {
@@ -649,13 +629,11 @@ internal fun MainActivity.handleOverlayCommand(cmd: Command) {
             showStatusToast(UiText.t("Typewriter Focused"))
         }
         Command.OpenFind -> {
-            searchOverlay.findText.setLength(0)
-            searchOverlay.replaceText.setLength(0)
+            searchOverlay.useSystemKeyboard = editorView.androidKeyboard
             searchOverlay.show(SearchOverlay.Mode.FIND, { q, a, f -> performFind(q, a, f) }, { _, _, _, _ -> })
         }
         Command.OpenReplace -> {
-            searchOverlay.findText.setLength(0)
-            searchOverlay.replaceText.setLength(0)
+            searchOverlay.useSystemKeyboard = editorView.androidKeyboard
             searchOverlay.show(SearchOverlay.Mode.REPLACE, { _, _, _ -> }, { q, r, a, f -> performReplace(q, r, a, f) })
         }
         Command.SearchToggleScope -> searchOverlay.toggleScope()
@@ -766,7 +744,7 @@ internal fun MainActivity.handleOverlayCommand(cmd: Command) {
                 }
                 1 -> {
                     isManuscriptPdfMode = true
-                    createPdfLauncher.launch("manuscript_export.pdf")
+                    chooseManuscriptContent()
                 }
                 2 -> {
                     isMiniBookMode = true

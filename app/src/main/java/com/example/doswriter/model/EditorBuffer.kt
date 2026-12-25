@@ -46,9 +46,12 @@ class EditorBuffer(val id: Int) {
         private set
 
     // Cached metrics
-    private var cachedWordCount: Int = -1
-    private var cachedWordPos: Int = -1
-    private var lastWordPosCursor: Int = -1
+    private var wordCache: ThaiWords? = null
+    internal val words: ThaiWords
+        get() = wordCache ?: ThaiWords(content.toString()).also { wordCache = it }
+    private var searchCache: TextSearch? = null
+    private val search: TextSearch
+        get() = searchCache ?: TextSearch(content.toString()).also { searchCache = it }
 
     var cursorPosition: Int = prefix.length
         private set
@@ -154,8 +157,8 @@ class EditorBuffer(val id: Int) {
 
     private fun invalidateCache() {
         version++
-        cachedWordCount = -1
-        cachedWordPos = -1
+        wordCache = null
+        searchCache = null
     }
 
     fun undo() {
@@ -317,20 +320,26 @@ class EditorBuffer(val id: Int) {
     fun deleteWord() {
         if (hasSelection()) { deleteSelection(); return }
         if (content.isEmpty()) return
-        pushUndo()
-        var start = cursorPosition; var end = cursorPosition
-        val len = getFullLength()
-        while (start > prefix.length && !getCharAt(start - 1).isWhitespace()) start--
-        while (end < len && !getCharAt(end).isWhitespace()) end++
-        if (start == end) {
-            if (end < len && getCharAt(end).isWhitespace()) while (end < len && getCharAt(end).isWhitespace()) end++
-            else if (start > prefix.length && getCharAt(start - 1).isWhitespace()) while (start > prefix.length && getCharAt(start - 1).isWhitespace()) start--
+        val token = words.at(cursorPosition - prefix.length)
+        if (token != null) {
+            setSelection(prefix.length + token.first, prefix.length + token.last + 1)
+            deleteSelection()
+            return
         }
-        if (start != end) {
-            val cs = start - prefix.length; val ce = end - prefix.length
-            updateMarkersOnEdit(start, -(ce - cs)); content.delete(cs, ce)
-            cursorPosition = start; selectionAnchor = cursorPosition
-            invalidateCache()
+        // At punctuation or in a gap, never erase the surrounding unspaced sentence.
+        val pos = cursorPosition - prefix.length
+        var begin = pos
+        var end = pos
+        if (pos < content.length && content[pos].isWhitespace()) {
+            while (end < content.length && content[end].isWhitespace()) end++
+        } else if (pos < content.length) {
+            end = content.cellEnd(pos)
+        } else if (pos > 0) {
+            begin = content.cellStart(pos - 1)
+        }
+        if (begin != end) {
+            setSelection(prefix.length + begin, prefix.length + end)
+            deleteSelection()
         }
     }
 
@@ -380,18 +389,11 @@ class EditorBuffer(val id: Int) {
     }
 
     fun moveWordLeft(selecting: Boolean = false) {
-        var pos = cursorPosition
-        while (pos > prefix.length && getCharAt(pos - 1).isWhitespace()) pos--
-        while (pos > prefix.length && !getCharAt(pos - 1).isWhitespace()) pos--
-        setCursor(pos, selecting)
+        setCursor(prefix.length + words.previous(cursorPosition - prefix.length), selecting)
     }
 
     fun moveWordRight(selecting: Boolean = false) {
-        val len = getFullLength()
-        var pos = cursorPosition
-        while (pos < len && !getCharAt(pos).isWhitespace()) pos++
-        while (pos < len && getCharAt(pos).isWhitespace()) pos++
-        setCursor(pos, selecting)
+        setCursor(prefix.length + words.next(cursorPosition - prefix.length, content.length), selecting)
     }
 
     fun moveParagraphUp(selecting: Boolean = false) {
@@ -578,59 +580,58 @@ class EditorBuffer(val id: Int) {
     }
     fun getLength(): Int = content.length
     
-    fun getWordCount(): Int {
-        if (imageUri != null) return 0
-        if (cachedWordCount != -1) return cachedWordCount
-
-        var count = 0
-        var inWord = false
-        for (i in 0 until content.length) {
-            if (!content[i].isWhitespace()) {
-                if (!inWord) {
-                    count++
-                    inWord = true
-                }
-            } else {
-                inWord = false
-            }
-        }
-        cachedWordCount = count
-        return count
-    }
-
-    fun getWordPosition(): Int {
-        if (imageUri != null) return 0
-        if (lastWordPosCursor == cursorPosition && cachedWordPos != -1) return cachedWordPos
-
-        val pos = max(0, cursorPosition - prefix.length)
-        var count = 0
-        var inWord = false
-        for (i in 0 until min(pos, content.length)) {
-            if (!content[i].isWhitespace()) {
-                if (!inWord) {
-                    count++
-                    inWord = true
-                }
-            } else {
-                inWord = false
-            }
-        }
-        lastWordPosCursor = cursorPosition
-        cachedWordPos = count
-        return count
-    }
+    fun getWordCount(): Int = if (imageUri != null) 0 else words.count
+    fun getWordPosition(): Int = if (imageUri != null) 0 else words.position(cursorPosition - prefix.length)
 
     fun markClean() { isDirty = false }
     fun selectAll() { selectionAnchor = prefix.length; cursorPosition = prefix.length + content.length }
     
-    fun find(query: String, startPos: Int, ignoreCase: Boolean = true): Int {
-        return getText().indexOf(query, startPos, ignoreCase)
+    fun searchRange(query: String, start: Int, forward: Boolean, ignoreCase: Boolean = true): IntRange? {
+        val pos = start - prefix.length
+        val hits = search.matches(query, ignoreCase, overlap = true, startAt = if (forward) pos else 0)
+        val hit = if (forward) hits.firstOrNull { it.first >= pos }
+                  else hits.takeWhile { it.first <= pos }.lastOrNull()
+        return hit?.let { (it.first + prefix.length)..(it.last + prefix.length) }
     }
-    
-    fun findBackward(query: String, startPos: Int, ignoreCase: Boolean = true): Int {
-        return getText().lastIndexOf(query, startPos, ignoreCase)
+
+    fun find(query: String, startPos: Int, ignoreCase: Boolean = true) =
+        searchRange(query, startPos, true, ignoreCase)?.first ?: -1
+
+    fun findBackward(query: String, startPos: Int, ignoreCase: Boolean = true) =
+        searchRange(query, startPos, false, ignoreCase)?.first ?: -1
+
+    /** One undo step, with all offsets computed against the unmodified document. */
+    fun replaceMatches(query: String, replacement: String, all: Boolean): Int {
+        if (query.isEmpty()) return 0
+        val hits = if (all) search.matches(query).toList() else {
+            val selected = getSelectionRange()
+            if (selected.isEmpty() || searchRange(query, selected.first, true) != selected) return 0
+            listOf((selected.first - prefix.length)..(selected.last - prefix.length))
+        }
+        if (hits.isEmpty()) return 0
+        val finalSize = content.length.toLong() + hits.size.toLong() * replacement.length -
+            hits.sumOf { (it.last - it.first + 1).toLong() }
+        if (charLimit > 0 && finalSize > charLimit) return -1
+        pushUndo()
+        val result = StringBuilder()
+        var from = 0
+        var cursor = 0
+        for (hit in hits) {
+            result.append(content, from, hit.first)
+            val delta = replacement.length - (hit.last + 1 - hit.first)
+            if (delta != 0) updateMarkersOnEdit(prefix.length + result.length + hit.last + 1 - hit.first, delta)
+            result.append(replacement)
+            cursor = result.length
+            from = hit.last + 1
+        }
+        result.append(content, from, content.length)
+        content.setLength(0)
+        content.append(result)
+        setCursor(prefix.length + cursor)
+        invalidateCache()
+        return hits.size
     }
-    
+
     fun replace(range: IntRange, replacement: String) {
         pushUndo(); val cs = max(0, range.first - prefix.length); val ce = max(0, range.last + 1 - prefix.length)
         updateMarkersOnEdit(range.first, -(ce - cs)); content.replace(cs, ce, replacement); updateMarkersOnEdit(range.first, replacement.length)

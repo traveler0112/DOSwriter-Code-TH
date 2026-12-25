@@ -30,6 +30,7 @@ internal fun EditorView.recalculateLayout() {
     var lineStart = 0
     var currentX = 0f
     
+    val breaks = currentBuffer.words.wrapAt
     val textLen = text.length
     while (i < textLen) {
         while (foldIdx < activeFolds.size && activeFolds[foldIdx].start < i) {
@@ -72,7 +73,9 @@ internal fun EditorView.recalculateLayout() {
             continue
         }
 
-        val wordEnd = findWordEnd(text, i)
+        var wordEnd = i + 1
+        while (wordEnd < textLen && !text[wordEnd].isWhitespace() &&
+            !breaks[wordEnd - currentBuffer.prefix.length]) wordEnd++
         val safeWordEnd = if (foldIdx < activeFolds.size && activeFolds[foldIdx].start < wordEnd) {
             activeFolds[foldIdx].start
         } else {
@@ -145,12 +148,6 @@ internal fun EditorView.getIndexAt(x: Float, y: Float): Int {
         currentX += charW
     }
     return min(line.end + 1, text.length)
-}
-
-internal fun EditorView.findWordEnd(text: CharSequence, start: Int): Int {
-    var i = start
-    while (i < text.length && !text[i].isWhitespace()) i++
-    return i
 }
 
 internal fun EditorView.moveVisualLine(delta: Int, selecting: Boolean) {

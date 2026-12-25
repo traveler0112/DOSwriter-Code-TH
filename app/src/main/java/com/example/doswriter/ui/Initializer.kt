@@ -287,6 +287,11 @@ internal fun MainActivity.setupUI() {
         setTextColor(Color.GRAY)
         textSize = 14f
         setPadding(20, 0, 20, 20)
+        setOnLongClickListener {
+            hideSystemKeyboard()
+            showAppMenu(1)
+            true
+        }
         setOnClickListener {
             hideSystemKeyboard()
             showAppMenu(7)
@@ -307,7 +312,7 @@ internal fun MainActivity.setupUI() {
         onPdfRequested = {
             isManuscriptPdfMode = true
             isMiniBookMode = false
-            createPdfLauncher.launch("manuscript_export.pdf")
+            chooseManuscriptContent()
         }
     }; editorStack.addView(manuscriptFilmstripOverlay)
     manuscriptLayoutOverlay = ManuscriptLayoutOverlay(this).apply {
@@ -321,7 +326,7 @@ internal fun MainActivity.setupUI() {
         onPdfRequested = {
             isManuscriptPdfMode = true
             isMiniBookMode = false
-            createPdfLauncher.launch("manuscript_export.pdf")
+            chooseManuscriptContent()
         }
     }; editorStack.addView(manuscriptLayoutOverlay)
     
@@ -416,7 +421,7 @@ internal fun MainActivity.setupUI() {
     }
 }
 
-private fun MainActivity.notifyEditorChange() {
+internal fun MainActivity.notifyEditorChange() {
     if (bufferManager.getCurrentBuffer().getCleanText().isNotEmpty()) {
         suppressWatermark = false
         editorView.suppressWatermark = false

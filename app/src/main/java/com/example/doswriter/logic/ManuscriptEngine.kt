@@ -15,6 +15,7 @@ import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
 import com.example.doswriter.model.EditorBuffer
+import com.example.doswriter.model.isThai
 import java.io.File
 import kotlin.math.max
 import kotlin.math.min
@@ -201,6 +202,20 @@ class ManuscriptEngine(private val context: Context) {
         return if (result.isEmpty()) getFirstSentence(para) else result.toString()
     }
 
+    private val typesetter = PrintLayout(context)
+
+    internal fun fullPages(buffer: EditorBuffer): List<PrintSlice> {
+        val dims = getDimensions(buffer)
+        val text = buffer.getCleanText()
+        val source = TextPaint().apply {
+            textSize = buffer.manuscriptSettings.fontSize
+            typeface = getBufferTypeface(buffer)
+            isFakeBoldText = buffer.isBold
+        }
+        return typesetter.layout(text, source, dims.contentWidth, buffer.fontType.contains("serif", true) &&
+            !buffer.fontType.contains("sans", true)).slices(dims.contentHeight)
+    }
+
     fun paginate(buffer: EditorBuffer, workingFolderUriStr: String? = null): List<PageBreak> {
         val settings = buffer.manuscriptSettings
         
@@ -215,12 +230,15 @@ class ManuscriptEngine(private val context: Context) {
         val cleanText = buffer.getCleanText()
         if (cleanText.isEmpty()) return emptyList()
 
+        if (!settings.isParagraphCollapseEnabled && cleanText.any { it.isThai() }) {
+            return fullPages(buffer).map { PageBreak(it.start, it.end) }
+        }
         val dims = getDimensions(buffer)
         val paint = TextPaint().apply {
             textSize = settings.fontSize
             typeface = getBufferTypeface(buffer)
             isAntiAlias = true
-        }
+        }.let { typesetter.paint(cleanText, it, buffer.fontType.startsWith("NotoSerif")) }
 
         val pageBreaks = mutableListOf<PageBreak>()
         var currentPageStart = 0
@@ -356,7 +374,7 @@ class ManuscriptEngine(private val context: Context) {
                 Html.fromHtml(pageText.replace("\n", "<br>"))
             }
 
-            val layout = StaticLayout.Builder.obtain(spanned, 0, spanned.length, paint, (dims.contentWidth * scale).toInt())
+            val layout = StaticLayout.Builder.obtain(spanned, 0, spanned.length, typesetter.paint(spanned, paint), (dims.contentWidth * scale).toInt())
                 .setAlignment(Layout.Alignment.ALIGN_NORMAL)
                 .setLineSpacing(0f, 1.2f)
                 .build()
@@ -370,6 +388,19 @@ class ManuscriptEngine(private val context: Context) {
         val textInRange = if (pageBreak.startCharIndex < fullText.length) {
             fullText.substring(pageBreak.startCharIndex, min(pageBreak.endCharIndex, fullText.length))
         } else ""
+
+        if (textInRange.any { it.isThai() }) {
+            if (!settings.isParagraphCollapseEnabled) {
+                val source = TextPaint(paint).apply { textSize = settings.fontSize; isFakeBoldText = buffer.isBold }
+                val layout = typesetter.layout(textInRange, source, dims.contentWidth,
+                    buffer.fontType.contains("serif", true) && !buffer.fontType.contains("sans", true))
+                canvas.scale(scale, scale)
+                layout.draw(canvas)
+                canvas.restore()
+                return
+            }
+            paint.set(typesetter.paint(textInRange, paint, buffer.fontType.startsWith("NotoSerif")))
+        }
 
         if (textInRange.isNotEmpty()) {
             if (settings.isParagraphCollapseEnabled) {

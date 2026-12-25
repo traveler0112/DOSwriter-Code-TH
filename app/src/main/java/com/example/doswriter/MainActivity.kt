@@ -181,6 +181,7 @@ class MainActivity : ComponentActivity() {
     internal var rightBufferIdx = 0
     internal var splitOrientation = LinearLayout.HORIZONTAL
     internal var isMiniBookMode = false
+    internal var exportFullManuscript = true
     internal var isManuscriptPdfMode = false
     internal var currentPdfFormat = 0
     internal var lastPortraitKbHeight: Int = -1
@@ -437,6 +438,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        outState.putBoolean("full_pdf", exportFullManuscript)
         outState.putBoolean("is_overview_pending", isOverviewPending)
         outState.putInt("pending_thumbnail_idx", pendingThumbnailBufferIdx)
     }
@@ -444,6 +446,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         UiText.load(this)
+        exportFullManuscript = savedInstanceState?.getBoolean("full_pdf", true) ?: true
         isOverviewPending = savedInstanceState?.getBoolean("is_overview_pending") ?: true
         pendingThumbnailBufferIdx = savedInstanceState?.getInt("pending_thumbnail_idx") ?: -1
         checkPermissions()
@@ -603,7 +606,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onKeyMultiple(keyCode: Int, repeatCount: Int, event: KeyEvent?): Boolean {
         if (keyCode == KeyEvent.KEYCODE_UNKNOWN && event?.characters != null) {
-            dispatchInsertText(event.characters)
+            if (searchOverlay.visibility == View.VISIBLE) searchOverlay.paste(event.characters)
+            else dispatchInsertText(event.characters)
             return true
         }
         return super.onKeyMultiple(keyCode, repeatCount, event)
